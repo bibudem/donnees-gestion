@@ -63,6 +63,19 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
             envoyer_courriel("Entrepôt de données - Nouvelles bibliothèques pour l'occupation", intro + res, logger)
             sys.exit(1)
 
+    # On corrige les noms de bibliothèque dans les données temporaires,
+    # avant l'insertion, pour que la clé (journee, bibliotheque) et la
+    # jointure avec l'occupation utilisent les mêmes noms
+    for nom_table in ("_tmp_frequentation", "_tmp_occupation"):
+        requete = f"""
+            UPDATE {nom_table} t
+            SET secteur = s.accepter
+            FROM _synonymes s
+            WHERE t.secteur = s.rejeter
+            AND s.domaine = 'Fréquentation'
+        """
+        executer_requete(connexion, requete, logger)
+
     # On va copier les données temporaires dans la table finale
     requete = """
         INSERT INTO frequentation
@@ -82,16 +95,6 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
             WHERE t.secteur = bibliotheque 
             AND DATE_TRUNC('day', t.date) = journee)
         WHERE occupation IS NULL;
-    """
-    executer_requete(connexion, requete, logger)
-
-    # On corrige les noms de bibliothèque
-    requete = """
-        UPDATE frequentation
-        SET bibliotheque = s.accepter
-        FROM _synonymes s
-        WHERE bibliotheque = s.rejeter
-        AND s.domaine = 'Fréquentation'
     """
     executer_requete(connexion, requete, logger)
 

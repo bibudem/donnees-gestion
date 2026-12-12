@@ -36,7 +36,13 @@ try:
     logger.info(f"Début de la transformation des données sur les étudiants")
 
     # On vérifie si on a de nouveaux codes de cycles
-    requete = f"SELECT codecycle, codeprogramme, programme from {nom_table} WHERE substring(codecycle, 1, 1) NOT IN (SELECT cycle FROM _verif_cycles)"
+    requete = f"""
+        SELECT codecycle, codeprogramme, programme, count(*) AS nb
+        FROM {nom_table} t
+        WHERE NOT EXISTS (SELECT 1 FROM _verif_cycles v WHERE v.cycle = substring(t.codecycle, 1, 1))
+        GROUP BY codecycle, codeprogramme, programme
+        ORDER BY codecycle
+    """
     with connexion.cursor() as cursor:
         executer_requete_select(cursor, requete, logger)
         resultats = cursor.fetchall()
@@ -201,8 +207,8 @@ Vous devez vérifier les disciplines ci-dessous et vous assurer qu'elles sont da
     requete = "DELETE FROM _tmp_personnel WHERE (statut = 'Q' OR statut = 'X');"
     executer_requete(connexion, requete, logger)
 
-    # On supprime les login en double (ça arrive parfois)
-    requete = "DELETE FROM _tmp_personnel WHERE id IN (SELECT MIN(id) FROM _tmp_personnel t GROUP BY t.login HAVING COUNT(t.login) > 1);"
+    # On supprime les login en double (ça arrive parfois), en conservant la dernière ligne (id le plus élevé)
+    requete = "DELETE FROM _tmp_personnel a USING _tmp_personnel b WHERE a.login = b.login AND a.id < b.id;"
     executer_requete(connexion, requete, logger)
 
     # On supprime les usagers ssans login (ne devrait pas arriver, mais c'est une clé primaire)
@@ -220,6 +226,31 @@ Vous devez vérifier les disciplines ci-dessous et vous assurer qu'elles sont da
     executer_requete(connexion, requete, logger)
     requete = "UPDATE _tmp_personnel SET nfonction = 'Personnel' WHERE (statut = 'P' OR statut = 'T');"
     executer_requete(connexion, requete, logger)
+
+    # On vérifie si on a des unités inconnues
+    requete = """
+        SELECT t.codeunite, t.descunite, count(*) AS nb
+        FROM _tmp_personnel t
+        WHERE NOT EXISTS (SELECT 1 FROM unites u WHERE u.code = t.codeunite)
+        GROUP BY t.codeunite, t.descunite
+        ORDER BY t.codeunite
+    """
+    with connexion.cursor() as cursor:
+        executer_requete_select(cursor, requete, logger)
+        resultats = cursor.fetchall()
+        if (cursor.rowcount > 0):
+            # On doit maintenant les retourner en courriel
+            noms_colonnes = [desc[0] for desc in cursor.description]
+            res = cursor2csv(resultats, noms_colonnes)
+            intro = """
+La vérification des unités lors du chargement du personnel a identifié des unités sans correspondance.
+
+Vous devez vérifier les unités ci-dessous et les ajouter dans la table unites.
+
+
+"""
+            envoyer_courriel("Entrepôt de données - Nouvelles unités du personnel", intro + res, logger)
+            sys.exit(1)
 
     # On ajoute la discipline en fonction du code de l'unité
     requete = """
@@ -385,14 +416,13 @@ Vous devez vérifier les disciplines ci-dessous et vous assurer qu'elles sont da
         """
         executer_requete(connexion, requete, logger)
 
-    # Pour nettoyer les multiples occurences des usagers
-    requete = f"""
-        DELETE FROM _clientele_cumul
-        WHERE (usager, journee) NOT IN (
-            SELECT usager, MAX(journee) AS max_journee
-            FROM _clientele_cumul
-            GROUP BY usager
-            );
+    # Pour nettoyer les multiples occurences des usagers:
+    # on ne conserve que la journée la plus récente de chaque usager
+    requete = """
+        DELETE FROM _clientele_cumul a
+        USING _clientele_cumul b
+        WHERE a.usager = b.usager
+        AND a.journee < b.journee;
     """
     executer_requete(connexion, requete, logger)
 

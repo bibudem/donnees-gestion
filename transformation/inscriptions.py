@@ -30,11 +30,18 @@ try:
     # Connexion à la base de données
     connexion = se_connecter_a_la_base_de_donnees(logger)
 
-    # Travail sur la table temporaire des réservations
-    logger.info(f"Début de la transformation des données de sessions sur les inscriptions")
+    # Travail sur la table temporaire des inscriptions
+    logger.info(f"Début de la transformation des données sur les inscriptions")
 
+    # On ne conserve que les inscriptions des événements retenus
+    # (la transformation des événements a retiré les événements de test)
+    requete = """
+        DELETE FROM _tmp_inscriptions
+        WHERE event_id NOT IN (SELECT id FROM _tmp_evenements)
+    """
+    executer_requete(connexion, requete, logger)
 
-    # On copie les informations de _tmp_evenements vers evenements 
+    # On copie les informations de _tmp_inscriptions vers inscriptions
     requete = """
         INSERT INTO inscriptions (id, courriel, evenement_id)
         SELECT e.booking_id, e.email, e.event_id
@@ -42,18 +49,23 @@ try:
         ON CONFLICT (id, evenement_id)
         DO UPDATE SET
             courriel = EXCLUDED.courriel,
-            usager = NULL;
+            usager = NULL,
+            discipline = NULL;
     """
     executer_requete(connexion, requete, logger)
 
-    # On copie proprietaire dans presentateur si ce dernier est 'null'
-    requete = f"""
+    # On ajoute l'usager et la discipline si on les a
+    requete = """
         UPDATE inscriptions i
         SET usager = c.usager, discipline = c.discipline
         FROM _clientele_cumul c
         WHERE i.courriel = c.courriel
-        AND i.usager = NULL;
+        AND i.usager IS NULL;
     """
+    executer_requete(connexion, requete, logger)
+
+    # Si on ne les a pas, on insère une discipline inconnue
+    requete = "UPDATE inscriptions SET discipline = 'Inconnue' WHERE usager IS NULL AND discipline IS NULL"
     executer_requete(connexion, requete, logger)
 
 finally:
