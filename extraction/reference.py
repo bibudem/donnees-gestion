@@ -105,7 +105,7 @@ if access_token:
 
     # On doit passer deux dates en paramètres, pour le début et la fin
     # Maximum un mois selon la documentation
-    params = {'date_range[]': [date_debut.strftime("%Y-%m-%d"),date_fin.strftime("%Y-%m-%d")]}
+    params = {'limit': 1000, 'date_range[]': [date_debut.strftime("%Y-%m-%d"),date_fin.strftime("%Y-%m-%d")]}
 
     # On appelle l'API avec le jeton d'accès obtenu
     resultats = appel_api(url_api + "/ra/dataset/" + dataset_id + "/transactions", access_token, params)

@@ -95,6 +95,7 @@ Vous devez vérifier le premier caractère des codes de cycle ci-dessous et les 
             # On doit maintenant les retourner en courriel
             noms_colonnes = [desc[0] for desc in cursor.description]
             res = cursor2csv(resultats, noms_colonnes)
+            print(res)
             intro = """
 L'ajout des disciplines aux étudiants n'est pas complet, certains étudiants ont des programmes qui ne figurent pas dans la table des programmes.
 
@@ -130,6 +131,7 @@ Vous devez vérifier les informations ci-dessous et les ajouter dans la table pr
             # On doit maintenant les retourner en courriel
             noms_colonnes = [desc[0] for desc in cursor.description]
             res = cursor2csv(resultats, noms_colonnes)
+            print(res)
             intro = """
 La vérification des disciplines lors du chargement des étudiants a identifié des disciplines sans correspondances.
 
