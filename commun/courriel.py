@@ -53,4 +53,6 @@ def envoyer_courriel(objet, contenu, logger):
 
         except smtplib.SMTPException as e:
             logger.error(f"Échec de l'envoi du courriel à {destinataire} - Objet: {objet}")
-
+    else:
+        # L'envoi est désactivé: on conserve le contenu dans le journal pour qu'il ne soit pas perdu
+        logger.warning(f"Courriel non envoyé (envoi désactivé) - Objet: {objet}\n{contenu}")
