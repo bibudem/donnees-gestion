@@ -70,6 +70,7 @@ ALLE;;Littératures et langues du monde
 ANGL;;Littératures et langues du monde
 HISP;;Littératures et langues du monde
 LITC;;Littératures et langues du monde
+PDOC;Stage en études anglaises;Littératures et langues du monde
 LMOD;Langue et culture arabes;Littératures et langues du monde
 LMOD;Langue et culture catalanes;Littératures et langues du monde
 LMOD;Langue et culture italiennes;Littératures et langues du monde
@@ -91,10 +92,10 @@ PDOC;Stage littérat. lang. modernes;Littératures et langues du monde
 MATH;;Mathématiques
 PDOC;Stage en mathématiques;Mathématiques
 PDOC;Stage en statistique;Mathématiques
-ANES;;Médecine
-BCHM;;Médecine
-BIOM;;Médecine
-FMED;;Médecine
+ANES;;Sciences de la santé
+BCHM;;Sciences de la santé
+BIOM;;Sciences de la santé
+FMED;;Sciences de la santé
 INTE;Gérontologie;Médecine
 LIBR;Libre-Anatomo-pathologie;Médecine
 LIBR;Libre-Anesthésiologie cardiaqu;Médecine
@@ -107,6 +108,8 @@ LIBR;Libre-Chirurgie générale;Médecine
 LIBR;Libre-Chirurgie orthopédique;Médecine
 LIBR;Libre-Chirurgie plastique;Médecine
 LIBR;Libre-Chirurgie thoracique;Médecine
+LIBR;Libre - Chir.av.membre sup.adu;Médecine
+LIBR;Libre-chirurgie orthoped. ped.;Médecine
 LIBR;Libre-Comp.ad.med.sport/exerc;Médecine
 LIBR;Libre-Comp.add.med.urgence;Médecine
 LIBR;Libre-Comp.ad.med.fam.-ce-a;Médecine
@@ -135,6 +138,7 @@ LIBR;Libre-Oncologie/gynécologique;Médecine
 LIBR;Libre-Ophtalmologie;Médecine
 LIBR;Libre-Physique et réadaptation;Médecine
 LIBR;Libre-Pneumologie chez adulte;Médecine
+LIBR;Libre-Pneumologie pédiatrique;Médecine
 LIBR;Libre-Psychiatrie;Médecine
 LIBR;Libre-Pédiatrie;Médecine
 LIBR;Libre-Radio. cardiothoracique;
@@ -157,6 +161,7 @@ LIBR;Libre-Radio-oncologie;Médecine
 LIBR;Libre-Comp.ad.méd.toxicomanies;Médecine
 LIBR;Libre-Hépatologie chez adulte;Médecine
 LIBR;Libre-Immuno. clin.pédiatrique;Médecine
+LIBR;Libre-Immun.clin./allerg. adul;Médecine
 LIBR;Libre-Radiologie diagnostique;Médecine
 LIBR;Libre-Radio. interventionnelle;Médecine
 LIBR;Libre-Méd. soins intens. adult;Médecine
@@ -182,15 +187,15 @@ LIBR;Libre-Neuroradiologie;Médecine
 LIBR;Libre-Imagerie pédiatrique;Médecine
 LIBR;Libre-Médecine nucléaire;Médecine
 MEDE;;Médecine
-MFMU;;Médecine
-MIIM;;Médecine
-NSCI;;Médecine
-PBTC;;Médecine
-PDOC;Stage en biochimie;Médecine
-PDOC;Stage en biologie moléculaire;Médecine
+MFMU;;Sciences de la santé
+MIIM;;Sciences de la santé
+NSCI;;Sciences de la santé
+PBTC;;Sciences de la santé
+PDOC;Stage en biochimie;Sciences de la santé
+PDOC;Stage en biologie moléculaire;Sciences de la santé
 PDOC;Stage en cardiologie;Médecine
-PDOC;Stage en génie biomédical;Médecine
-PDOC;Stage en microbio. immunologie;Médecine
+PDOC;Stage en génie biomédical;Sciences de la santé
+PDOC;Stage en microbio. immunologie;Sciences de la santé
 PDOC;Stage en méd. chir. expér.;Médecine
 PDOC;Stage en médecine;Médecine
 PDOC;Stage en médecine familiale;Médecine
@@ -218,10 +223,10 @@ PDOC;Stage en radiologie diagn.;Médecine
 PDOC;Stage en didactique;Sciences de l'éducation
 PDOC;Stage en éducation comparée;Sciences de l'éducation
 PDOC;Stage en hématologie-oncologie;Médecine
-PHAG;;Médecine
-PHYG;;Médecine
-PSTR;;Médecine
-SANT;;Médecine
+PHAG;;Sciences de la santé
+PHYG;;Sciences de la santé
+PSTR;;Sciences de la santé
+SANT;;Sciences de la santé
 MEDD;;Médecine dentaire
 PDOC;Stage en médecine dentaire;Médecine dentaire
 RMMD;;Médecine dentaire
@@ -243,7 +248,7 @@ AUDI;;Orthophonie et audiologie
 ORAU;;Orthophonie et audiologie
 ORTP;;Orthophonie et audiologie
 PDOC;Stage en ortho. et audio.;Orthophonie et audiologie
-PEDT;;Médecine
+PEDT;;Sciences de la santé
 PDOC;Stage sciences pharmaceutiques;Pharmacie
 PHAR;;Pharmacie
 PDOC;Stage en philosophie;Philosophie
@@ -256,6 +261,10 @@ FASD;Envir. et dévelop. durable;Pluridisciplinaire
 FASD;Humanités numériques;Pluridisciplinaire
 FASD;Édition numérique;Pluridisciplinaire
 FASD;Ét.féministes/genres/sexualité;Pluridisciplinaire
+FASD;Étu.mondes noirs/afric./carib.;Pluridisciplinaire
+FASD;Communication de la science;Pluridisciplinaire
+GEST;Gestion appl. sécurité intér.;Criminologie
+GEST;Entrepreneuriat;Pluridisciplinaire
 GEST;Enquête et renseignement;Criminologie
 GEST;Financement OBNL;Pluridisciplinaire
 GEST;Financement obnl;Pluridisciplinaire
@@ -268,10 +277,14 @@ INTE;Coopérat./solidarité internat.;Pluridisciplinaire
 INTE;Sexualité:enj.soc./prat.interv;Pluridisciplinaire
 INTE;Toxicomanies:prév. et réadapt.;Travail social
 INTE;Coopération internationale;Pluridisciplinaire
+INTE;Justice réparatrice;Droit
+INTE;Droit des affaires;Droit
+INTE;Santé physique/vieillissement;Sciences de la santé
 LMOD;Humanités numériques;Pluridisciplinaire
 PDOC;Stage multidisciplinaire;Pluridisciplinaire
 PLUR;;Pluridisciplinaire
 PREP;Bac 4 ans sc.humaines et soc.;Pluridisciplinaire
+PDOC;Stage sc. humaines appliquées;Pluridisciplinaire
 PREP;Bac 4 ans sc.nat. et formelles;Pluridisciplinaire
 INTE;Petite enfance et famille;Psychoéducation
 PDOC;Stage en psychoéducation;Psychoéducation
@@ -326,10 +339,10 @@ SSOC;;Travail social
 VISI;Entente interfacultaire - Rés.;Indéterminé
 LEXP;Étudiants libres Explore;Indéterminé
 PDOC;Stage en traduction;Linguistique et traduction
-PDOC;Stage en bio-clin.;Médecine
-PDOC;Stage en chirurgie;Médecine
-PDOC;Stage en sc. neurologiques;Médecine
-PDOC;Stage en andragogie;Médecine
+PDOC;Stage en bio-clin.;Sciences de la santé
+PDOC;Stage en chirurgie;Sciences de la santé
+PDOC;Stage en sc. neurologiques;Sciences de la santé
+PDOC;Stage en andragogie;Sciences de la santé
 INTA;IA au travail : util. resp.;Pluridisciplinaire
 INTA;IA : util. resp.;Pluridisciplinaire
 INTA;Optimisation aff./IA;Pluridisciplinaire
