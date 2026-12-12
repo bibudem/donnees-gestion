@@ -104,6 +104,14 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     requete = f"UPDATE {nom_table} SET discipline = 'Inconnue' WHERE usager IS NULL"
     executer_requete(connexion, requete, logger)
 
+    # On remplace les réservations des journées présentes dans les données temporaires,
+    # pour pouvoir relancer le traitement d'une journée sans créer de doublons
+    requete = f"""
+        DELETE FROM reservations
+        WHERE journee IN (SELECT DISTINCT CAST(fromDate AS DATE) FROM {nom_table})
+    """
+    executer_requete(connexion, requete, logger)
+
     # On va copier les données temporaires dans la table finale
     requete = f"""
         INSERT INTO reservations
@@ -116,7 +124,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
             location_name,
             category_name,
             item_name
-        FROM _tmp_reservations
+        FROM {nom_table}
     """
     executer_requete(connexion, requete, logger)
 

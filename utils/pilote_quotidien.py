@@ -137,33 +137,31 @@ if (resultat.returncode > 0):
     # On traite l'erreur mais on ne poursuit pas ce traitement
     logger.error("Erreur dans l'extraction des données des événements et inscriptions : " + resultat.stderr)
 else:
-    # On poursuit avec les événements
+    # On charge d'abord les événements et les inscriptions: la transformation
+    # des événements lit les inscriptions pour calculer le nombre de participants
     script = "chargement/evenements.py"
-    resultat = subprocess.run(["python", script, "--fichier", fichier_csv + "_evenements.csv"], capture_output=True, text=True)
-    if (resultat.returncode > 0):
-        # On traite l'erreur mais on ne poursuit pas ce traitement
-        logger.error("Erreur dans le chargement des données des événements : " + resultat.stderr)
-    else:
-        # On poursuit avec la transformation
+    resultat_evenements = subprocess.run(["python", script, "--fichier", fichier_csv + "_evenements.csv"], capture_output=True, text=True)
+    if (resultat_evenements.returncode > 0):
+        logger.error("Erreur dans le chargement des données des événements : " + resultat_evenements.stderr)
+
+    script = "chargement/inscriptions.py"
+    resultat_inscriptions = subprocess.run(["python", script, "--fichier", fichier_csv + "_inscriptions.csv"], capture_output=True, text=True)
+    if (resultat_inscriptions.returncode > 0):
+        logger.error("Erreur dans le chargement des données des inscriptions : " + resultat_inscriptions.stderr)
+
+    # Les transformations ne sont lancées que si les deux chargements ont réussi
+    if (resultat_evenements.returncode == 0 and resultat_inscriptions.returncode == 0):
+        # D'abord les événements (qui retire les événements de test), puis les inscriptions
         script = "transformation/evenements.py"
         resultat = subprocess.run(["python", script], capture_output=True, text=True)
         if (resultat.returncode > 0):
-            # On traite l'erreur
+            # On traite l'erreur mais on ne poursuit pas ce traitement
             logger.error("Erreur dans la transformation des données des événements : " + resultat.stderr)
-
-    # On poursuit avec les inscriptions
-    script = "chargement/inscriptions.py"
-    resultat = subprocess.run(["python", script, "--fichier", fichier_csv + "_inscriptions.csv"], capture_output=True, text=True)
-    if (resultat.returncode > 0):
-        # On traite l'erreur mais on ne poursuit pas ce traitement
-        logger.error("Erreur dans le chargement des données des inscriptions : " + resultat.stderr)
-    else:
-        # On poursuit avec la transformation
-        script = "transformation/inscriptions.py"
-        resultat = subprocess.run(["python", script], capture_output=True, text=True)
-        if (resultat.returncode > 0):
-            # On traite l'erreur
-            logger.error("Erreur dans la transformation des inscriptions : " + resultat.stderr)
+        else:
+            script = "transformation/inscriptions.py"
+            resultat = subprocess.run(["python", script], capture_output=True, text=True)
+            if (resultat.returncode > 0):
+                logger.error("Erreur dans la transformation des inscriptions : " + resultat.stderr)
 
 ###############################
 # Fréquentation et occupation #
