@@ -376,43 +376,27 @@ Vous devez vérifier les unités ci-dessous et les ajouter dans la table unites.
         """
         executer_requete(connexion, requete, logger)
 
-        # Ajout du facteur pour diviser une discipline couverte par plus d'un bibliothécaire
-        requete = f"""
-            UPDATE disciplines 
-            SET facteur = 1.0/subquery.count
-            FROM (
-                SELECT discipline, COUNT(*) as count
-                FROM disciplines
-                GROUP BY discipline
-                ) AS subquery
-            WHERE disciplines.discipline = subquery.discipline
-            AND facteur IS NULL;
-        """
-        executer_requete(connexion, requete, logger)
-
-
         # On réinitialise la table des statistiques
         requete = f"DELETE FROM disciplines_stats"
         executer_requete(connexion, requete, logger)
 
 
-        # Remplissage de la table statistiques
+        # Remplissage de la table statistiques (par discipline)
         requete = f"""
-            INSERT INTO disciplines_stats (discipline, bibliothecaire, fonction, niveau, bibliotheque, secteur, session, nb_personnes)
+            INSERT INTO disciplines_stats (discipline, bibliotheque, secteur, fonction, niveau, session, nb_personnes)
             SELECT
             D.discipline,
-            D.bibliothecaire,
-            C.fonction,
-            C.niveau,
             D.bibliotheque,
             D.secteur,
+            C.fonction,
+            C.niveau,
             C.session,
-            COUNT(C.usager) * D.facteur AS nb_personnes
+            COUNT(C.usager) AS nb_personnes
             FROM disciplines D
             INNER JOIN clientele C ON D.discipline = C.discipline
             WHERE C.fonction <> 'Personnel'
-            GROUP BY D.discipline, D.bibliothecaire,  C.fonction,  C.niveau, D.bibliotheque, D.secteur, C.session
-            ORDER BY D.discipline, D.bibliothecaire, C.fonction, C.niveau, D.bibliotheque, D.secteur, C.session;
+            GROUP BY D.discipline, D.bibliotheque, D.secteur, C.fonction, C.niveau, C.session
+            ORDER BY D.discipline, D.bibliotheque, D.secteur, C.fonction, C.niveau, C.session;
         """
         executer_requete(connexion, requete, logger)
 

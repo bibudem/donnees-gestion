@@ -1,59 +1,51 @@
-discipline;bibliothecaire;bibliotheque
-Aménagement;Massé, Mélanie;Aménagement
-Aménagement;Melançon-Bolduc, Ginette-Denyse;Aménagement
-Anthropologie;Patenaude, Caroline;Lettres et sciences humaines
-Bibliothéconomie et sciences de l'information;Keita, Aminata;Lettres et sciences humaines
-Chimie;Gagné, Cynthia;Hubert-Reeves
-Communication;Croteau, Marc-Olivier;Thérèse-Gouin-Décarie
-Criminologie;Patenaude, David;Lettres et sciences humaines
-Criminologie (Campus Laval);Angers, Viviane;Campus Laval
-Démographie;Généreux Randall, Julia;Lettres et sciences humaines
-Droit;Blais Longtin, Simon;Droit
-Droit;Bouhlal, Sara;Droit
-Droit;Pham-Dang, Stéphanie;Droit
-Études religieuses;Gabrielli, Nino;Lettres et sciences humaines
-Géographie;Hakier, Anne;Hubert-Reeves
-Histoire;Martinolli, Pascal;Lettres et sciences humaines
-Histoire de l'art et études cinématographiques;Rioux, Valérie;Lettres et sciences humaines
-Indéterminé;Indéterminé;Indéterminé
-Informatique;Delsart, Indiana;Mathématiques et informatique
-Kinésiologie;Arvisais, Denis;Santé
-Linguistique et traduction;Keita, Aminata;Lettres et sciences humaines
-Littératures de langue française;Dalpé, Émilie;Lettres et sciences humaines
-Littératures et langues du monde;Dalpé, Émilie;Lettres et sciences humaines
-Mathématiques;Delsart, Indiana;Mathématiques et informatique
-Médecine;Arvisais, Denis;Santé
-Médecine;Bergeron, Amy;Santé
-Médecine dentaire;Bobeica Talpa, Tatiana;Santé
-Médecine vétérinaire;Poirier, Marie-Claude;Médecine vétérinaire
-Musique;Melançon, Christiane;Musique
-Nutrition;Cado, Delphine;Marguerite-d'Youville
-Optométrie;Amar-Sifkin, Alexandre;Santé
-Orthophonie et audiologie;Cherrier, Sarah;Marguerite-d'Youville
-Pharmacie;Hoàng, Thiên Sa;Santé
-Philosophie;Gabrielli, Nino;Lettres et sciences humaines
-Physique;Delsart, Indiana;Hubert-Reeves
-Pluridisciplinaire;Indéterminé;Indéterminé
-Psychoéducation;Desaulniers, Dominic;Thérèse-Gouin-Décarie
-Psychoéducation (Campus Laval);Angers, Viviane;Campus Laval
-Psychologie;Croteau, Marc-Olivier;Thérèse-Gouin-Décarie
-Psychologie;Desaulniers, Dominic;Thérèse-Gouin-Décarie
-Psychologie (Campus Laval);Angers, Viviane;Campus Laval
-Réadaptation;Cherrier, Sarah;Marguerite-d'Youville
-Relations industrielles;Lavender, Graham;Lettres et sciences humaines
-Santé publique;Sinotte, Chloé;Marguerite-d'Youville
-Santé publique;Crevier, Simon-Pierre;Marguerite-d'Youville
-Science politique;Généreux Randall, Julia;Lettres et sciences humaines
-Sciences biologiques;Gagné, Cynthia;Hubert-Reeves
-Sciences de l'éducation;Bastien, Valérie;Thérèse-Gouin-Décarie
-Sciences de l'éducation;Durnin, Jean-François;Thérèse-Gouin-Décarie
-Sciences de l'éducation (Campus Laval);Angers, Viviane;Campus Laval
-Sciences économiques;Lavender, Graham;Lettres et sciences humaines
-Sciences infirmières;Mourid, Assia;Marguerite-d'Youville
-Sciences infirmières;Cado, Delphine;Marguerite-d'Youville
-Sciences infirmières (Campus Laval);Angers, Viviane;Campus Laval
-Sociétés et civilisations;Gabrielli, Nino;Lettres et sciences humaines
-Sociologie;Patenaude, Caroline;Lettres et sciences humaines
-Travail social;Patenaude, David;Lettres et sciences humaines
-Travail social (Campus Laval);Angers, Viviane;Campus Laval
-Sciences de la santé;Vacant;Santé
+discipline;bibliotheque
+Aménagement;Aménagement
+Anthropologie;Lettres et sciences humaines
+Bibliothéconomie et sciences de l'information;Lettres et sciences humaines
+Chimie;Hubert-Reeves
+Communication;Thérèse-Gouin-Décarie
+Criminologie;Lettres et sciences humaines
+Criminologie (Campus Laval);Campus Laval
+Démographie;Lettres et sciences humaines
+Droit;Droit
+Études religieuses;Lettres et sciences humaines
+Géographie;Hubert-Reeves
+Histoire;Lettres et sciences humaines
+Histoire de l'art et études cinématographiques;Lettres et sciences humaines
+Indéterminé;Indéterminé
+Informatique;Mathématiques et informatique
+Kinésiologie;Santé
+Linguistique et traduction;Lettres et sciences humaines
+Littératures de langue française;Lettres et sciences humaines
+Littératures et langues du monde;Lettres et sciences humaines
+Mathématiques;Mathématiques et informatique
+Médecine;Santé
+Médecine dentaire;Santé
+Médecine vétérinaire;Médecine vétérinaire
+Musique;Musique
+Nutrition;Marguerite-d'Youville
+Optométrie;Santé
+Orthophonie et audiologie;Marguerite-d'Youville
+Pharmacie;Santé
+Philosophie;Lettres et sciences humaines
+Physique;Hubert-Reeves
+Pluridisciplinaire;Indéterminé
+Psychoéducation;Thérèse-Gouin-Décarie
+Psychoéducation (Campus Laval);Campus Laval
+Psychologie;Thérèse-Gouin-Décarie
+Psychologie (Campus Laval);Campus Laval
+Réadaptation;Marguerite-d'Youville
+Relations industrielles;Lettres et sciences humaines
+Santé publique;Marguerite-d'Youville
+Science politique;Lettres et sciences humaines
+Sciences biologiques;Hubert-Reeves
+Sciences de l'éducation;Thérèse-Gouin-Décarie
+Sciences de l'éducation (Campus Laval);Campus Laval
+Sciences économiques;Lettres et sciences humaines
+Sciences infirmières;Marguerite-d'Youville
+Sciences infirmières (Campus Laval);Campus Laval
+Sociétés et civilisations;Lettres et sciences humaines
+Sociologie;Lettres et sciences humaines
+Travail social;Lettres et sciences humaines
+Travail social (Campus Laval);Campus Laval
+Sciences de la santé;Santé
