@@ -349,6 +349,73 @@ try:
         executer_requete(connexion, requete, logger)
 
 
+    # Les demandes de référence et de soutien à la recherche
+    if (domaines.getboolean('domaines', 'demandes')):
+
+        # La table temporaire pour le chargement des transactions de référence
+        nom_table = "reference"
+        executer_requete(connexion, "DROP TABLE IF EXISTS " + tmp_prefixe + nom_table, logger)
+
+        # transaction_id,created,Unités,Type d'intervention,Modalité
+        requete = f"""
+            CREATE TABLE {tmp_prefixe}{nom_table} (
+                transaction_id BIGINT,
+                created TIMESTAMP,
+                unites VARCHAR(255),
+                type_intervention VARCHAR(255),
+                modalite VARCHAR(255),
+                CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (transaction_id)
+            );
+        """
+        executer_requete(connexion, requete, logger)
+
+        # La table temporaire pour le chargement des transactions de soutien à la recherche
+        nom_table = "soutien_recherche"
+        executer_requete(connexion, "DROP TABLE IF EXISTS " + tmp_prefixe + nom_table, logger)
+
+        # transaction_id,created,Unité du répondeur,Niveau de service,Modalité de réception,Type de service,
+        # Statut du demandeur,Faculté du demandeur,Demande IAg,Collaborateurs internes
+        requete = f"""
+            CREATE TABLE {tmp_prefixe}{nom_table} (
+                transaction_id BIGINT,
+                created TIMESTAMP,
+                unite_repondeur VARCHAR(255),
+                niveau_service VARCHAR(255),
+                modalite_reception VARCHAR(255),
+                type_service VARCHAR(255),
+                statut_demandeur VARCHAR(255),
+                faculte_demandeur VARCHAR(255),
+                demande_iag VARCHAR(255),
+                collaborateurs_internes VARCHAR(255),
+                CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (transaction_id)
+            );
+        """
+        executer_requete(connexion, requete, logger)
+
+        # La table qui sera visible dans PowerBI (fusion des deux jeux de données)
+        nom_table = "demandes"
+        executer_requete(connexion, "DROP TABLE IF EXISTS " + nom_table, logger)
+
+        requete = f"""
+            CREATE TABLE {nom_table} (
+                id BIGINT,
+                journee DATE,
+                session DATE,
+                unite VARCHAR(255),
+                type_intervention VARCHAR(255),
+                modalite VARCHAR(255),
+                niveau_service VARCHAR(255),
+                type_service VARCHAR(255),
+                statut_demandeur VARCHAR(255),
+                faculte_demandeur VARCHAR(255),
+                demande_iag VARCHAR(255),
+                collaborateurs_internes VARCHAR(255),
+                CONSTRAINT pkey_{nom_table} PRIMARY KEY (id)
+            );
+        """
+        executer_requete(connexion, requete, logger)
+
+
     # Les fichiers Synchro (étudiants et personnel)
     if (domaines.getboolean('domaines', 'synchro')):
 

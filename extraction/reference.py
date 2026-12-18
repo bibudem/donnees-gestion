@@ -35,8 +35,53 @@ def appel_api(url, token, params=None):
     if response.status_code == 200:
         return response.json()['transactions']
     else:
+        logger.error(f"Erreur lors de la requête à l'API. Code d'erreur : {response.status_code} - {response.text[:500]}")
         print(f"Erreur lors de la requête à l'API. Code d'erreur : {response.status_code}")
         return None
+
+# Nombre de transactions demandées par appel
+LIMITE_PAGE = 1000
+
+# Garde-fou contre une boucle infinie (1000 pages de 1000 transactions)
+MAX_PAGES = 1000
+
+def obtenir_toutes_les_transactions(url, token, params_base):
+    # On parcourt les pages avec le paramètre "page", qui commence à 1 (valeur par défaut).
+    # On s'arrête à la première page qui contient moins de LIMITE_PAGE transactions (c'est la dernière),
+    # sans demander la page suivante qui n'existerait pas.
+    # Les transactions sont dédoublonnées par leur identifiant.
+    # Retourne None si on n'est pas certain d'avoir obtenu toutes les transactions.
+    transactions = {}
+    numero = 1
+    while True:
+        params = dict(params_base)
+        params['page'] = numero
+        resultats = appel_api(url, token, params)
+        if resultats is None:
+            logger.error(f"Erreur lors de l'obtention de la page {numero}")
+            return None
+
+        nouvelles = 0
+        for objet in resultats:
+            identifiant = objet.get("transaction_id")
+            if identifiant not in transactions:
+                transactions[identifiant] = objet
+                nouvelles += 1
+        logger.info(f"Page {numero}: {len(resultats)} transactions ({nouvelles} nouvelles)")
+
+        if len(resultats) < LIMITE_PAGE:
+            # Page incomplète: c'est la dernière
+            break
+        if nouvelles == 0:
+            logger.error(f"La page {numero} répète des transactions déjà obtenues: la pagination ne semble pas fonctionner")
+            return None
+
+        numero += 1
+        if numero > MAX_PAGES:
+            logger.error(f"Plus de {MAX_PAGES} pages: arrêt par précaution")
+            return None
+
+    return list(transactions.values())
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description='Script pour obtenir une liste de transactions de référence en format CSV')
@@ -50,7 +95,12 @@ def convertir_json_en_csv(data, fichier_csv):
 
     # Le Json ressemble à ceci:
     # {'transaction_id': 19065511, 'dataset_id': 3634, 'created': '2023-09-01 11:57:54', 'question': '', 'details': '', 'answer': '', 'internal_note': '', 'owner': 'charles.turgeon@umontreal.ca', 'custom_fields': [{'field_id': 676, 'field_label': 'Unités', 'field_answer': 'Thérèse-Gouin-Décarie'}, {'field_id': 677, 'field_label': 'Localisation', 'field_answer': 'Comptoir de service'}, {'field_id': 678, 'field_label': "Type d'intervention", 'field_answer': 'Question de renseignement'}, {'field_id': 679, 'field_label': 'Modalité', 'field_answer': 'Non virtuel'}]}
-    champs = ["transaction_id", "created", "owner", "Unités", "Localisation", "Type d'intervention", "Modalité"]
+    champs = ["transaction_id", "created", "Unités", "Type d'intervention", "Modalité"]
+
+    # Champs personnalisés de l'API qui ne sont volontairement pas extraits
+    champs_ignores = ["Localisation"]
+
+    inconnus = set()
 
     with open(fichier_csv, 'w', newline='', encoding='utf-8') as csv_file:
 
@@ -65,14 +115,21 @@ def convertir_json_en_csv(data, fichier_csv):
             # On va chercher les informations explicitement pour les éléments de premier niveau
             ligne["transaction_id"] = objet.get("transaction_id", "")
             ligne["created"] = objet.get("created", "")
-            ligne["owner"] = objet.get("owner", "")
 
             # Ensuite on boucle sur les custom_fields
             custom = objet.get("custom_fields", [])
             for field in custom:
-                ligne[field.get("field_label", "")] = field.get("field_answer", "")
+                libelle = field.get("field_label", "")
+                if libelle in champs:
+                    ligne[libelle] = field.get("field_answer", "")
+                elif libelle not in champs_ignores:
+                    inconnus.add(libelle)
 
             writer.writerow(ligne)
+
+    # Un nouveau champ ne doit pas passer inaperçu
+    if len(inconnus) > 0:
+        logger.warning("Champs personnalisés ignorés car non prévus: " + ", ".join(sorted(inconnus)))
 
 # Configuration du journal
 initialisation_logs()
@@ -105,13 +162,18 @@ if access_token:
 
     # On doit passer deux dates en paramètres, pour le début et la fin
     # Maximum un mois selon la documentation
-    params = {'limit': 1000, 'date_range[]': [date_debut.strftime("%Y-%m-%d"),date_fin.strftime("%Y-%m-%d")]}
+    params = {'limit': LIMITE_PAGE, 'date_range[]': [date_debut.strftime("%Y-%m-%d"),date_fin.strftime("%Y-%m-%d")]}
 
-    # On appelle l'API avec le jeton d'accès obtenu
-    resultats = appel_api(url_api + "/ra/dataset/" + dataset_id + "/transactions", access_token, params)
+    # On appelle l'API avec le jeton d'accès obtenu, en parcourant toutes les pages
+    resultats = obtenir_toutes_les_transactions(url_api + "/ra/dataset/" + dataset_id + "/transactions", access_token, params)
+    if resultats is None:
+        logger.error("Impossible d'obtenir toutes les transactions, aucun fichier n'a été écrit")
+        sys.exit(1)
+    logger.info(f"{len(resultats)} transactions obtenues")
 
     # On écrit le fichier CSV
     convertir_json_en_csv(resultats, args.fichier_sortie)
 
 else:
     logger.error("Impossible d'obtenir le jeton d'accès")
+    sys.exit(1)
