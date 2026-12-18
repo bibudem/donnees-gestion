@@ -42,7 +42,7 @@ try:
     # Ensuite on charge les données
     requete = f"""
         INSERT INTO {nom_table}
-        (discipline, bibliothecaire, bibliotheque)
+        (discipline, bibliotheque)
         VALUES %s
     """
     copy_from_csv(connexion, requete, chemin_fichier_csv, logger)
@@ -55,19 +55,6 @@ try:
                 FROM secteurs S
                 WHERE D.bibliotheque = S.bibliotheque
                 );
-"""
-    executer_requete(connexion, requete, logger)
-
-    # Ajout du facteur de calcul pour chaque paire de bibliothécaire et de discipline
-    requete = f"""
-            UPDATE disciplines 
-                SET facteur = 1.0/subquery.count
-                    FROM (
-                        SELECT discipline, COUNT(*) as count
-                        FROM disciplines
-                        GROUP BY discipline
-                         ) AS subquery
-                    WHERE disciplines.discipline = subquery.discipline;
 """
     executer_requete(connexion, requete, logger)
 

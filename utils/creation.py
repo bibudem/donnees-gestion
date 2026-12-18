@@ -100,11 +100,9 @@ try:
         requete = f"""
             CREATE TABLE {nom_table} (
                 discipline VARCHAR(255),
-                bibliothecaire VARCHAR(255),
                 bibliotheque VARCHAR(255),
                 secteur VARCHAR(255),
-                facteur NUMERIC,
-                CONSTRAINT pkey_{nom_table} PRIMARY KEY (discipline, bibliothecaire)
+                CONSTRAINT pkey_{nom_table} PRIMARY KEY (discipline)
             );
         """
         executer_requete(connexion, requete, logger)
@@ -530,14 +528,13 @@ try:
         requete = f"""
             CREATE TABLE {nom_table}  (
             discipline VARCHAR(255),
-            bibliothecaire VARCHAR(255),
             bibliotheque VARCHAR(255),
             secteur VARCHAR(255),
             fonction VARCHAR(255),
             niveau VARCHAR(255),
             session VARCHAR(255),
             nb_personnes NUMERIC,
-            CONSTRAINT pkey_disciplines_stats PRIMARY KEY (discipline, bibliothecaire, fonction, niveau, session)
+            CONSTRAINT pkey_disciplines_stats PRIMARY KEY (discipline, fonction, niveau, session)
             );
         """
         executer_requete(connexion, requete, logger)
