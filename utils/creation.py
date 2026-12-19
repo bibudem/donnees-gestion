@@ -347,7 +347,7 @@ try:
         executer_requete(connexion, requete, logger)
 
 
-    # Les demandes de référence et de soutien à la recherche
+    # Les demandes de référence, de soutien à la recherche et de clavardage
     if (domaines.getboolean('domaines', 'demandes')):
 
         # La table temporaire pour le chargement des transactions de référence
@@ -390,12 +390,29 @@ try:
         """
         executer_requete(connexion, requete, logger)
 
-        # La table qui sera visible dans PowerBI (fusion des deux jeux de données)
+        # La table temporaire pour le chargement des clavardages (export manuel de LibChat)
+        nom_table = "clavardage"
+        executer_requete(connexion, "DROP TABLE IF EXISTS " + tmp_prefixe + nom_table, logger)
+
+        # Chat ID, journée, durée en secondes, sujets (tags)
+        requete = f"""
+            CREATE TABLE {tmp_prefixe}{nom_table} (
+                chat_id BIGINT,
+                journee DATE,
+                duree INTEGER,
+                sujets VARCHAR(500),
+                CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (chat_id)
+            );
+        """
+        executer_requete(connexion, requete, logger)
+
+        # La table qui sera visible dans PowerBI (fusion des trois jeux de données)
         nom_table = "demandes"
         executer_requete(connexion, "DROP TABLE IF EXISTS " + nom_table, logger)
 
         requete = f"""
             CREATE TABLE {nom_table} (
+                source VARCHAR(50) NOT NULL,
                 id BIGINT,
                 journee DATE,
                 session DATE,
@@ -408,7 +425,9 @@ try:
                 faculte_demandeur VARCHAR(255),
                 demande_iag VARCHAR(255),
                 collaborateurs_internes VARCHAR(255),
-                CONSTRAINT pkey_{nom_table} PRIMARY KEY (id)
+                duree INTEGER,
+                sujets VARCHAR(500),
+                CONSTRAINT pkey_{nom_table} PRIMARY KEY (source, id)
             );
         """
         executer_requete(connexion, requete, logger)
