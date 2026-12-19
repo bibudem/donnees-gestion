@@ -498,7 +498,7 @@ try:
                 codebarres VARCHAR(255),
                 fonction VARCHAR(50),
                 niveau VARCHAR(50),
-                session VARCHAR(255),
+                session DATE,
                 code_programme VARCHAR(10),
                 programme VARCHAR(255),
                 code_unite VARCHAR(10),
@@ -524,7 +524,7 @@ try:
                 codebarres VARCHAR(255),
                 fonction VARCHAR(50),
                 niveau VARCHAR(50),
-                session VARCHAR(255),
+                session DATE,
                 code_programme VARCHAR(10),
                 programme VARCHAR(255),
                 code_unite VARCHAR(10),
@@ -551,7 +551,7 @@ try:
             secteur VARCHAR(255),
             fonction VARCHAR(255),
             niveau VARCHAR(255),
-            session VARCHAR(255),
+            session DATE,
             nb_personnes NUMERIC,
             CONSTRAINT pkey_disciplines_stats PRIMARY KEY (discipline, fonction, niveau, session)
             );
