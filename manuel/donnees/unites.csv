@@ -39,6 +39,7 @@ D503A0;FMED - Patho & bio cell;Médecine
 D506A0;FMED - Pharmaco et physio;Médecine
 D507A0;FMED - Neurosciences;Médecine
 D507C0;FMED - Neurosciences -GR SNC;Médecine
+D302A0;FMED - Méd soc & prév;Médecine
 G100A0;FMV - Direction;Médecine vétérinaire
 G200A0;FMV - Biomédecine vét;Médecine vétérinaire
 G300A0;FMV - Patho & microbio;Médecine vétérinaire
@@ -115,7 +116,9 @@ N502R0;Ins rech bio-végétale - Rech;Sciences biologiques
 N602A0;FAS - Ctre d'études classiques;Sociétés et civilisations
 N603A0;FAS - Ctre études asiatiques;Sociétés et civilisations
 N604A0;FAS - CÉRIUM;Science politique
+504A00;CÉRIUM;Science politique
 N605A0;FAS - C ét allem & européen;Littératures et langues du monde
+N601A0;FAS - Ctre d'études médiévales;Histoire
 P010A0;FEP - Fr langue seconde;Pluridisciplinaire
 P010D0;FEP - Enseign. à distance;Pluridisciplinaire
 P010E1;FEP - Communication;Communication

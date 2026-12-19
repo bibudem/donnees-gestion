@@ -227,31 +227,6 @@ Vous devez vérifier les disciplines ci-dessous et vous assurer qu'elles sont da
     requete = "UPDATE _tmp_personnel SET nfonction = 'Personnel' WHERE (statut = 'P' OR statut = 'T');"
     executer_requete(connexion, requete, logger)
 
-    # On vérifie si on a des unités inconnues
-    requete = """
-        SELECT t.codeunite, t.descunite, count(*) AS nb
-        FROM _tmp_personnel t
-        WHERE NOT EXISTS (SELECT 1 FROM unites u WHERE u.code = t.codeunite)
-        GROUP BY t.codeunite, t.descunite
-        ORDER BY t.codeunite
-    """
-    with connexion.cursor() as cursor:
-        executer_requete_select(cursor, requete, logger)
-        resultats = cursor.fetchall()
-        if (cursor.rowcount > 0):
-            # On doit maintenant les retourner en courriel
-            noms_colonnes = [desc[0] for desc in cursor.description]
-            res = cursor2csv(resultats, noms_colonnes)
-            intro = """
-La vérification des unités lors du chargement du personnel a identifié des unités sans correspondance.
-
-Vous devez vérifier les unités ci-dessous et les ajouter dans la table unites.
-
-
-"""
-            envoyer_courriel("Entrepôt de données - Nouvelles unités du personnel", intro + res, logger)
-            sys.exit(1)
-
     # On ajoute la discipline en fonction du code de l'unité
     requete = """
         UPDATE _tmp_personnel
@@ -296,6 +271,33 @@ Vous devez vérifier les unités ci-dessous et les ajouter dans la table unites.
         );
     """
     executer_requete(connexion, requete, logger)
+
+    # On vérifie si on a des unités inconnues, seulement pour le personnel retenu dans les clientèles
+    # (les autres n'ont pas besoin de discipline)
+    requete = """
+        SELECT t.codeunite, t.descunite, count(*) AS nb
+        FROM _tmp_personnel t
+        WHERE t.clientele = true
+        AND NOT EXISTS (SELECT 1 FROM unites u WHERE u.code = t.codeunite)
+        GROUP BY t.codeunite, t.descunite
+        ORDER BY t.codeunite
+    """
+    with connexion.cursor() as cursor:
+        executer_requete_select(cursor, requete, logger)
+        resultats = cursor.fetchall()
+        if (cursor.rowcount > 0):
+            # On doit maintenant les retourner en courriel
+            noms_colonnes = [desc[0] for desc in cursor.description]
+            res = cursor2csv(resultats, noms_colonnes)
+            intro = """
+La vérification des unités lors du chargement du personnel a identifié des unités sans correspondance.
+
+Vous devez vérifier les unités ci-dessous et les ajouter dans la table unites.
+
+
+"""
+            envoyer_courriel("Entrepôt de données - Nouvelles unités du personnel", intro + res, logger)
+            sys.exit(1)
 
     # On va copier les données temporaires dans la table cumulative
     requete = f"""

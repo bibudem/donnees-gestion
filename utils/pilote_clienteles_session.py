@@ -3,6 +3,9 @@
 # dans l'entrepôt de données.
 # Les fichiers doivent avoir la forme aaaa-mm-jj-synchro-ac.txt.gz et aaaa-mm-jj-synchro-rh.txt.gz.
 # Un fichier des étudiants et un fichier du personnel de la même date forment un instantané.
+# Le premier instantané de juin (session de mai à août), de novembre (session de septembre à décembre)
+# ou de mars (session de janvier à avril) sert aussi à alimenter la table de clientèle de la session
+# et les statistiques par discipline (option --session de transformation/clienteles.py).
 # À lancer depuis la racine du dépôt.
 from datetime import date
 import argparse
@@ -21,6 +24,7 @@ def parse_arguments():
     parser.add_argument('--dossier_ac', required=True, help='Chemin du dossier qui contient les fichiers aaaa-mm-jj-synchro-ac.txt.gz (étudiants)')
     parser.add_argument('--dossier_rh', required=True, help='Chemin du dossier qui contient les fichiers aaaa-mm-jj-synchro-rh.txt.gz (personnel)')
     parser.add_argument('--dossier_temp', required=True, help='Chemin du dossier temporaire pour la sortie des fichiers CSV')
+    parser.add_argument('--tolerance_jours', type=int, default=0, help="Écart maximal en jours entre la date d'un fichier des étudiants et celle d'un fichier du personnel pour les apparier (0 par défaut: même date). La date de l'instantané est celle du fichier des étudiants")
     parser.add_argument('--simuler', action='store_true', help='Si présent, affiche les fichiers qui seraient traités, sans rien exécuter')
     parser.add_argument('--ignorer_non_apparies', action='store_true', help="Si présent, les dates qui n'ont pas à la fois un fichier des étudiants et un fichier du personnel sont ignorées au lieu d'arrêter le script")
     return parser.parse_args()
@@ -36,6 +40,12 @@ def bornes_session(session):
     debut = date(annee, mois, 1)
     fin = date(annee + 1, 1, 1) if mois == 9 else date(annee, mois + 4, 1)
     return debut, fin
+
+
+# Pour chaque session (identifiée par son mois de début), le mois dont le premier instantané
+# alimente la table de clientèle: mars (janvier à avril), juin (mai à août), novembre (septembre à décembre)
+MOIS_CLIENTELE = {1: 3, 5: 6, 9: 11}
+NOMS_MOIS = {3: "mars", 6: "juin", 11: "novembre"}
 
 
 def trouver_fichiers(dossier, code, debut, fin):
@@ -107,9 +117,22 @@ fichiers_ac = trouver_fichiers(dossier_ac, "ac", debut_session, fin_session)
 fichiers_rh = trouver_fichiers(dossier_rh, "rh", debut_session, fin_session)
 
 # Les étudiants et le personnel sont traités ensemble: on les apparie par date
-dates_communes = sorted(set(fichiers_ac) & set(fichiers_rh))
-dates_ac_seulement = sorted(set(fichiers_ac) - set(fichiers_rh))
-dates_rh_seulement = sorted(set(fichiers_rh) - set(fichiers_ac))
+# (une paire par fichier, les écarts les plus petits d'abord, dans la tolérance permise)
+candidats = sorted(
+    (abs((ja - jr).days), ja, jr)
+    for ja in fichiers_ac for jr in fichiers_rh
+    if abs((ja - jr).days) <= args.tolerance_jours
+)
+paires = {}
+rh_utilises = set()
+for ecart, ja, jr in candidats:
+    if ja in paires or jr in rh_utilises:
+        continue
+    paires[ja] = jr
+    rh_utilises.add(jr)
+dates_communes = sorted(paires)
+dates_ac_seulement = sorted(set(fichiers_ac) - set(paires))
+dates_rh_seulement = sorted(set(fichiers_rh) - rh_utilises)
 
 if len(dates_ac_seulement) > 0 or len(dates_rh_seulement) > 0:
     for jour in dates_ac_seulement:
@@ -128,9 +151,18 @@ if len(dates_communes) == 0:
     erreur("Aucune date avec à la fois un fichier ac et un fichier rh pour la session " + args.session + " (du " + debut_session.isoformat() + " au " + fin_session.isoformat() + " exclu)")
     sys.exit(1)
 
+# Le premier instantané du mois de clientèle alimente aussi la table de clientèle de la session
+mois_clientele = MOIS_CLIENTELE[debut_session.month]
+jour_clientele = next((jour for jour in dates_communes if jour.month == mois_clientele), None)
+if jour_clientele is None:
+    message = "Aucun instantané en " + NOMS_MOIS[mois_clientele] + " pour la session " + args.session + ": la table de clientèle et les statistiques par discipline ne seront pas alimentées pour cette session"
+    logger.warning(message)
+    print("AVERTISSEMENT: " + message, file=sys.stderr)
+
 info("Session " + args.session + ": " + str(len(dates_communes)) + " instantané(s) à traiter")
 for jour in dates_communes:
-    info("  " + jour.isoformat() + "  " + fichiers_ac[jour] + "  " + fichiers_rh[jour])
+    suite = "  (clientèle de la session)" if jour == jour_clientele else ""
+    info("  " + jour.isoformat() + "  " + fichiers_ac[jour] + "  " + fichiers_rh[paires[jour]] + suite)
 
 if args.simuler:
     info("Simulation seulement, rien n'a été exécuté")
@@ -139,7 +171,7 @@ if args.simuler:
 for jour in dates_communes:
     journee = jour.isoformat()
     chemin_ac = os.path.join(dossier_ac, fichiers_ac[jour])
-    chemin_rh = os.path.join(dossier_rh, fichiers_rh[jour])
+    chemin_rh = os.path.join(dossier_rh, fichiers_rh[paires[jour]])
     fichier_csv_ac = os.path.join(dossier_sortie, f"synchro_ac-{journee}.csv")
     fichier_csv_rh = os.path.join(dossier_sortie, f"synchro_rh-{journee}.csv")
     info("Traitement de l'instantané du " + journee)
@@ -151,7 +183,7 @@ for jour in dates_communes:
         ("l'extraction des données de Synchro RH", "extraction/personnel.py", ["--fichier_entree", chemin_rh, "--fichier_sortie", fichier_csv_rh]),
         ("le chargement des données de Synchro académique", "chargement/etudiants.py", ["--jour", journee, "--fichier", fichier_csv_ac]),
         ("le chargement des données de Synchro RH", "chargement/personnel.py", ["--jour", journee, "--fichier", fichier_csv_rh]),
-        ("la transformation des données de clientèles", "transformation/clienteles.py", []),
+        ("la transformation des données de clientèles", "transformation/clienteles.py", ["--session", journee] if jour == jour_clientele else []),
     ]
     for description, script, arguments in etapes:
         resultat = lancer(script, arguments)
