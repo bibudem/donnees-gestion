@@ -31,6 +31,10 @@ try:
     requete = "UPDATE _tmp_reference SET modalite = NULL WHERE modalite = ''"
     executer_requete(connexion, requete, logger)
 
+    # Les demandes de référence: un type d'intervention non saisi devient "Non précisé"
+    requete = "UPDATE _tmp_reference SET type_intervention = 'Non précisé' WHERE type_intervention IS NULL OR type_intervention = ''"
+    executer_requete(connexion, requete, logger)
+
     # Les demandes de soutien à la recherche: on harmonise la modalité avec celle de la référence
     requete = "UPDATE _tmp_soutien_recherche SET modalite_reception = 'Non virtuel' WHERE modalite_reception = 'Non-virtuel'"
     executer_requete(connexion, requete, logger)
