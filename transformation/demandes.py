@@ -9,7 +9,7 @@ from logs import initialisation_logs
 from db import se_connecter_a_la_base_de_donnees, fermer_connexion, executer_requete
 
 def parse_arguments():
-    parser = argparse.ArgumentParser(description='Script pour fusionner les demandes de référence et de soutien à la recherche dans l\'entrepôt')
+    parser = argparse.ArgumentParser(description='Script pour fusionner les demandes de référence, de soutien à la recherche et de clavardage dans l\'entrepôt')
     return parser.parse_args()
 
 
@@ -25,7 +25,7 @@ try:
     # Connexion à la base de données
     connexion = se_connecter_a_la_base_de_donnees(logger)
 
-    logger.info(f"Début de la transformation des données de demandes de référence et de soutien à la recherche")
+    logger.info(f"Début de la transformation des données de demandes de référence, de soutien à la recherche et de clavardage")
 
     # Les demandes de référence: on remplace les modalités vides par NULL
     requete = "UPDATE _tmp_reference SET modalite = NULL WHERE modalite = ''"
@@ -45,15 +45,16 @@ try:
     # (les champs propres au soutien à la recherche restent vides)
     requete = """
         INSERT INTO demandes
-        (id, journee, unite, type_intervention, modalite)
+        (source, id, journee, unite, type_intervention, modalite)
         SELECT
+            'reference',
             transaction_id,
             CAST(created AS DATE),
             unites,
             type_intervention,
             modalite
         FROM _tmp_reference
-        ON CONFLICT (id)
+        ON CONFLICT (source, id)
         DO UPDATE SET
             journee = EXCLUDED.journee,
             unite = EXCLUDED.unite,
@@ -73,9 +74,10 @@ try:
     # Le type d'intervention est une constante
     requete = """
         INSERT INTO demandes
-        (id, journee, unite, type_intervention, modalite, niveau_service, type_service,
+        (source, id, journee, unite, type_intervention, modalite, niveau_service, type_service,
          statut_demandeur, faculte_demandeur, demande_iag, collaborateurs_internes)
         SELECT
+            'soutien-recherche',
             transaction_id,
             CAST(created AS DATE),
             unite_repondeur,
@@ -88,7 +90,7 @@ try:
             demande_iag,
             collaborateurs_internes
         FROM _tmp_soutien_recherche
-        ON CONFLICT (id)
+        ON CONFLICT (source, id)
         DO UPDATE SET
             journee = EXCLUDED.journee,
             unite = EXCLUDED.unite,
@@ -100,6 +102,36 @@ try:
             faculte_demandeur = EXCLUDED.faculte_demandeur,
             demande_iag = EXCLUDED.demande_iag,
             collaborateurs_internes = EXCLUDED.collaborateurs_internes,
+            session = NULL;
+    """
+    executer_requete(connexion, requete, logger)
+
+    # Les clavardages: les sujets vides deviennent NULL
+    requete = "UPDATE _tmp_clavardage SET sujets = NULL WHERE sujets = ''"
+    executer_requete(connexion, requete, logger)
+
+    # On copie les clavardages dans la table finale
+    # Le type d'intervention et la modalité sont des constantes (un clavardage est toujours virtuel),
+    # les champs qui n'existent pas pour les clavardages restent vides
+    requete = """
+        INSERT INTO demandes
+        (source, id, journee, type_intervention, modalite, duree, sujets)
+        SELECT
+            'clavardage',
+            chat_id,
+            journee,
+            'Clavardage',
+            'Virtuel',
+            duree,
+            sujets
+        FROM _tmp_clavardage
+        ON CONFLICT (source, id)
+        DO UPDATE SET
+            journee = EXCLUDED.journee,
+            type_intervention = EXCLUDED.type_intervention,
+            modalite = EXCLUDED.modalite,
+            duree = EXCLUDED.duree,
+            sujets = EXCLUDED.sujets,
             session = NULL;
     """
     executer_requete(connexion, requete, logger)
