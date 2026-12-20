@@ -2,7 +2,7 @@
 # en appelant utils/pilote_clienteles_session.py pour chaque session, dans l'ordre chronologique.
 # Les sessions sont: janvier à avril (aaaa-01), mai à août (aaaa-05) et septembre à décembre (aaaa-09).
 # Si un script d'activités est fourni (--script_activites), il est lancé après les clientèles
-# de chaque session avec l'argument --session aaaa-mm, pour que les activités de la session
+# de chaque session avec les arguments --session aaaa-mm et --dossier_temp, pour que les activités de la session
 # soient rattachées aux clientèles de cette session (et non à celles des sessions suivantes).
 # À lancer depuis la racine du dépôt.
 import argparse
@@ -21,7 +21,7 @@ def parse_arguments():
     parser.add_argument('--dossier_temp', required=True, help='Dossier temporaire pour les fichiers CSV')
     parser.add_argument('--tolerance_jours', type=int, default=1, help="Écart maximal en jours pour apparier un fichier des étudiants et un fichier du personnel (1 par défaut)")
     parser.add_argument('--ignorer_non_apparies', action='store_true', help='Ignore les dates sans fichier correspondant au lieu de s\'arrêter')
-    parser.add_argument('--script_activites', default=None, help="Script optionnel lancé après les clientèles de chaque session, avec --session aaaa-mm")
+    parser.add_argument('--script_activites', default=None, help="Script optionnel lancé après les clientèles de chaque session, avec --session aaaa-mm et --dossier_temp (ex. utils/pilote_activites_session.py)")
     parser.add_argument('--simuler', action='store_true', help='Affiche ce qui serait fait sans rien exécuter')
     return parser.parse_args()
 
@@ -70,7 +70,7 @@ for session in sessions:
 
     if args.script_activites and not args.simuler:
         print("===== Activités de la session " + session + " =====", flush=True)
-        if subprocess.run([sys.executable, args.script_activites, "--session", session]).returncode != 0:
+        if subprocess.run([sys.executable, args.script_activites, "--session", session, "--dossier_temp", args.dossier_temp]).returncode != 0:
             print("\nERREUR dans les activités de la session " + session + ". Après correction, relancez avec --debut " + session + ".", file=sys.stderr)
             sys.exit(1)
 
