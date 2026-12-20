@@ -1,6 +1,5 @@
 import csv
 import logging
-import configparser
 import argparse
 import sys
 import os
@@ -11,53 +10,57 @@ from logs import initialisation_logs
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description='Script pour lire le fichier des emprunts et produire un fichier CSV prêt à charger dans l\'entrepôt')
-    parser.add_argument('--fichier_entree', required=True, help='Chemin du fichier des emprunts')
+    parser.add_argument('--fichier_entree', required=True, help='Chemin du fichier des emprunts (délimité par des tabulations)')
     parser.add_argument('--fichier_sortie', required=True, help='Chemin du fichier CSV de sortie')
     return parser.parse_args()
-
-# Fonction pour vérifier et convertir la date si nécessaire
-def convert_and_check_date(date_str):
-    # Expression régulière pour vérifier le format YYYY-mm-dd HH:MM:SS
-    pattern = re.compile(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}')
-    
-    if pattern.match(date_str):
-        return date_str # La date est déjà au bon format, donc on la retourne telle quelle
-    else :
-        try:
-            date_obj = datetime.strptime(date_str, '%d/%m/%Y %H:%M:%S')
-            return date_obj.strftime('%Y-%m-%d %H:%M:%S') # Convertir la date du format "dd/mm/YYYY HH:MM:SS" au format "YYYY-mm-dd HH:MM:SS"
-        except ValueError:
-            return None # La chaine analysée n'est pas une date, on retourne None pour supprimer l'enregistrement
 
 
 # Configuration du journal
 initialisation_logs()
 logger = logging.getLogger("extraction/emprunts.py")
 
-logger.info(f"Début de l'extraction des données de prêt")
-
 # Les arguments en ligne de commande
 args = parse_arguments()
 
+# Le nom de la colonne de date dans l'export, et celui qu'on lui donne dans le fichier de sortie
+colonne_date_entree = "Date/heure de l'évènement"
+colonne_date_sortie = "date"
 
-# Ouvrir le fichier de données délimité par des TAB
+# Le format de date attendu en sortie: aaaa-mm-jj HH:MM:SS
+format_iso = re.compile(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$')
+
+def convertir_date(texte):
+    # Retourne la date au format aaaa-mm-jj HH:MM:SS, ou None si ce n'est pas une date
+    texte = (texte or "").strip()
+    if format_iso.match(texte):
+        return texte
+    try:
+        return datetime.strptime(texte, '%d/%m/%Y %H:%M:%S').strftime('%Y-%m-%d %H:%M:%S')
+    except ValueError:
+        return None
+
+logger.info(f"Début de l'extraction des emprunts depuis le fichier {args.fichier_entree}")
+
+nb_lignes = 0
+nb_dates_invalides = 0
+
+# On lit le fichier délimité par des tabulations
 with open(args.fichier_entree, 'r', encoding='utf8') as fichier_entree, open(args.fichier_sortie, 'w', encoding='utf8', newline='') as fichier_sortie:
     lecteur = csv.DictReader(fichier_entree, delimiter='\t')
 
-    entetes = lecteur.fieldnames
-    entetes = [colonne if colonne != 'Date/heure de l\'évènement' else 'date' for colonne in entetes] #Renommer la colonne "Date/heure de l'évènement"
+    # On renomme la colonne de date
+    entetes = [colonne_date_sortie if colonne == colonne_date_entree else colonne for colonne in lecteur.fieldnames]
 
-    writer = csv.DictWriter(fichier_sortie, fieldnames=entetes, delimiter='\t')
-    writer.writeheader()
+    ecrivain = csv.DictWriter(fichier_sortie, fieldnames=entetes, delimiter='\t')
+    ecrivain.writeheader()
 
-    # Parcourir chaque ligne du fichier d'entrée
     for ligne in lecteur:
-        # Convertir et remplacer la date
-        ligne['date'] = convert_and_check_date(ligne['Date/heure de l\'évènement'])
-        del ligne['Date/heure de l\'évènement'] # Supprimer l'ancien champ
+        # On convertit la date (None si elle est invalide: la ligne sera supprimée à la transformation)
+        date = convertir_date(ligne.pop(colonne_date_entree, None))
+        if date is None:
+            nb_dates_invalides += 1
+        ligne[colonne_date_sortie] = date
+        ecrivain.writerow(ligne)
+        nb_lignes += 1
 
-        # Créer un nouveau dictionnaire contenant uniquement les champs présents dans les entêtes
-        ligne_filtree = {colonne: ligne[colonne] for colonne in entetes if colonne in ligne}
-
-        # Écrire la ligne dans le fichier de sortie
-        writer.writerow(ligne_filtree) # Écrire la ligne dans le fichier de sortie
+logger.info(f"{nb_lignes} lignes écrites dans {args.fichier_sortie} ({nb_dates_invalides} avec une date invalide)")
