@@ -588,20 +588,15 @@ try:
         # Création de la table
         requete = f"""
             CREATE TABLE {nom_table} (
-                cb_document VARCHAR(255),
-                cote VARCHAR(255),
-                bibliotheque_pret VARCHAR(255),
-                cb_usager VARCHAR(255),
+                id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY ( INCREMENT 1 START 1 MINVALUE 1 MAXVALUE 2147483647 CACHE 1 ),
                 usager VARCHAR(255),
                 courriel VARCHAR(255),
                 discipline VARCHAR(255),
+                bibliotheque VARCHAR(255),
                 session DATE,
                 journee DATE,
-                dateheure TIMESTAMP,
-                bibliotheque_document VARCHAR(255),
-                institution_doc VARCHAR(255),
-                institution_usager VARCHAR(255),
-                CONSTRAINT pkey_emprunts PRIMARY KEY (cb_document, cb_usager, dateheure)
+                lieu VARCHAR(255),
+                CONSTRAINT pkey_{nom_table} PRIMARY KEY (id)
             );
         """
         executer_requete(connexion, requete, logger)
