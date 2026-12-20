@@ -1,0 +1,234 @@
+# Dictionnaire de données de l’entrepôt
+
+Mis à jour le 2026-12-19.
+
+Ce dictionnaire décrit les neuf tables exposées à Power BI et propose les instructions à donner à Copilot. Copilot lit les 200 premiers caractères d’une description et accepte jusqu’à 10 000 caractères d’instructions: tout ce qui suit respecte ces limites.
+
+## Mise en place dans Power BI
+
+1. Copiez chaque description des tables ci-dessous dans le champ **Description** du volet Propriétés (table, puis chaque colonne). Copilot ne lit que les 200 premiers caractères: toutes les descriptions ci-dessous respectent cette limite.
+2. Dans **Préparer les données pour l’IA** (ruban Accueil), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 4 700). Il faut avoir activé Q&R sur le modèle sémantique.
+3. Dans le même dialogue, section du **schéma de données IA**, décochez les colonnes techniques: usager, courriel, codebarres, code\_programme, code\_unite, id, et les id de liaison. Masquez-les aussi dans le modèle.
+4. Testez avec une dizaine de questions réelles, puis ajustez les instructions. Copilot interprète les instructions, il ne les applique pas à la lettre.
+
+## Instructions pour Copilot
+
+Texte à coller tel quel dans Ajouter des instructions IA.
+
+```text
+CONTEXTE
+Les données décrivent l'utilisation des bibliothèques d'une université francophone: clientèle, demandes de service, événements, réservations de salles, emprunts de documents, postes informatiques et fréquentation. Réponds en français. Les données commencent en mai 2022.
+
+TEMPS
+- Une session est une période de 4 mois: janvier-avril, mai-août, septembre-décembre. La colonne session contient le 1er jour de la session (1er janvier, 1er mai ou 1er septembre).
+- Pour les tendances, regroupe par session ou par mois. Utilise journee (jamais dateheure) pour les dates.
+- La session en cours est incomplète: ne la compare pas à une session terminée sans le signaler.
+
+CLIENTÈLE (dénominateur)
+- La table clientele est une photo par session (un seul instantané par session). Elle ne contient que les étudiants, les professeurs et les chargés de cours. Le personnel de soutien n'en fait pas partie.
+- disciplines_stats contient les mêmes personnes déjà comptées par discipline, fonction, niveau et session (colonne nb_personnes). N'additionne jamais clientele et disciplines_stats ensemble: c'est la même population. Pour un total de personnes, fais la somme de nb_personnes.
+- Pour un taux d'utilisation (par discipline, fonction ou niveau), divise le nombre de personnes distinctes (usager) ayant fait l'activité par nb_personnes de la même session, même discipline et même fonction.
+- Dans toutes les tables, session est une date (1er jour de la session): elle relie les tables entre elles.
+
+PERSONNES ET CONFIDENTIALITÉ
+- usager identifie une personne de façon anonyme. Pour compter des personnes, utilise le nombre distinct de usager. Ne compte jamais des lignes quand on te demande des personnes.
+- N'affiche jamais usager, courriel ni codebarres. Ils ne servent qu'à compter et à relier les tables.
+- La discipline Inconnue signifie que la personne n'a pas été retrouvée dans la clientèle (par exemple du personnel ou une personne externe). Exclus Inconnue des analyses par discipline, sauf si on demande de la montrer.
+
+SENS DU MOT « BIBLIOTHÈQUE »
+- Dans clientele, disciplines_stats et inscriptions: bibliothèque de la discipline de la personne (pas l'endroit où elle va).
+- Dans reservations et frequentation: bibliothèque où se trouve la salle ou où la mesure a été prise (lieu).
+- Dans emprunts: lieu = bibliothèque où le document a été emprunté; bibliotheque = bibliothèque de la discipline de la personne.
+- Dans sessions_ordinateurs: lieu = bibliothèque du poste utilisé; bibliotheque = bibliothèque de la discipline de la personne.
+- Dans demandes: unite = bibliothèque ou unité qui a répondu.
+- Pour comparer les lieux, utilise frequentation.bibliotheque, reservations.bibliotheque, emprunts.lieu et sessions_ordinateurs.lieu. Pour comparer les disciplines, utilise discipline.
+
+DEMANDES
+- demandes fusionne trois sources (colonne source): reference, soutien-recherche et clavardage. L'identifiant id n'est unique qu'avec source. Pour compter des demandes, compte les lignes.
+- Les colonnes niveau_service, type_service, statut_demandeur, faculte_demandeur, demande_iag et collaborateurs_internes ne sont remplies que pour soutien-recherche, qui n'existe que depuis mai 2025. duree et sujets ne sont remplies que pour clavardage. Ne conclus pas à une absence de demandes avant mai 2025 pour le soutien à la recherche: les données n'existaient pas.
+- Un clavardage est toujours virtuel. type_intervention = Non précisé veut dire que le champ n'a pas été rempli.
+- sujets peut contenir plusieurs étiquettes séparées par des virgules.
+- Dans demandes, duree est en secondes: convertis en minutes pour l'affichage. Dans sessions_ordinateurs, duree est déjà en minutes.
+
+ÉVÉNEMENTS
+- nb_participants compte les inscriptions, pas les présences. Pour les participants distincts, utilise inscriptions (usager).
+
+EMPRUNTS
+- emprunts = une ligne par emprunt de document par une personne de l'Université. Pour compter des emprunts, compte les lignes; pour des emprunteurs, compte les usager distincts.
+- Un document d'une autre institution a lieu = Bibliothèque extérieure. Une ligne sans usager vient d'une personne non retrouvée dans la clientèle (discipline Inconnue).
+
+FRÉQUENTATION
+- frequentation = nombre d'entrées par jour et par bibliothèque. Additionne pour une période. Ne la confonds pas avec le nombre de personnes distinctes.
+- occupation est en heures-personnes (relevés aux 15 minutes, divisés par 4): une personne présente une heure compte 1. Ne l'additionne pas avec frequentation, qui compte des entrées.
+
+AMBIGUÏTÉ
+- Si « utilisateurs » ou « usagers » n'est pas précisé, demande s'il s'agit des étudiants, des professeurs ou des chargés de cours, ou de tous.
+- Si la période n'est pas précisée, utilise la dernière session terminée et indique-la.
+```
+
+## clientele
+
+Clientèle potentielle: une photo par session (1er instantané de mars, juin ou novembre) des étudiants, professeurs et chargés de cours. Sert de dénominateur. Une ligne par personne et par session.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| journee | Date | Date de l’instantané de la clientèle (1er fichier de mars, juin ou novembre). Une seule date par session. |
+| session | Date | Session de l’instantané: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| usager | Texte | Identifiant anonyme (haché) de la personne. Unique par personne. À masquer; sert à compter les personnes distinctes et à relier aux tables d’activité. |
+| courriel | Texte | Courriel haché (anonyme). À masquer. Ne sert qu’aux liaisons techniques. |
+| codebarres | Texte | Code-barres de carte haché (anonyme). À masquer. |
+| fonction | Texte | Statut: Étudiant, Professeur ou Chargé de cours. Le personnel de soutien n’est pas dans cette table. |
+| niveau | Texte | Niveau d’études (Étudiant - 1er cycle, 2e cycle, 3e cycle, Certificat, Médecine 3e cycle, Postdoctorat) ou Professeur / Chargé de cours. |
+| code\_programme | Texte | Code du programme d’études. Vide pour le personnel enseignant. |
+| programme | Texte | Nom du programme d’études. Vide pour le personnel enseignant. |
+| code\_unite | Texte | Code de l’unité administrative (faculté, département). Vide pour les étudiants. |
+| unite | Texte | Nom de l’unité administrative du professeur ou chargé de cours. Vide pour les étudiants. |
+| discipline | Texte | Discipline de rattachement de la personne (via le programme ou l’unité). Sert aux comparaisons entre disciplines. |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne (ex. Droit, Santé). Ne dit pas où la personne étudie. |
+
+## disciplines\_stats
+
+Nombre de personnes de la clientèle par discipline, fonction, niveau et session. Version déjà agrégée de la table clientele: ne pas additionner avec clientele (doublon).
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| discipline | Texte | Discipline de rattachement. |
+| bibliotheque | Texte | Bibliothèque qui dessert la discipline. |
+| secteur | Texte | Secteur facultaire qui regroupe la bibliothèque (Sociétés et création, Santé Sciences, Lettres et sciences humaines). |
+| fonction | Texte | Étudiant, Professeur ou Chargé de cours. |
+| niveau | Texte | Niveau d’études (1er, 2e, 3e cycle, Certificat, etc.) ou Professeur / Chargé de cours. |
+| session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| nb\_personnes | Nombre | Nombre de personnes de la clientèle pour cette combinaison. Additionner (somme) pour obtenir un total. |
+
+## demandes
+
+Demandes de service au public, de trois sources fusionnées: référence, soutien à la recherche (depuis mai 2025) et clavardage. Une ligne par demande ou par clavardage.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| source | Texte | Origine de la ligne: reference, soutien-recherche ou clavardage. Avec id, forme la clé: un id seul n’est pas unique. |
+| id | Nombre | Identifiant de la demande dans son système d’origine. Unique seulement avec source. |
+| journee | Date | Date de la demande (jour seulement). |
+| session | Date | Session de la demande: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| unite | Texte | Bibliothèque ou unité qui a répondu (ex. Droit, Hubert-Reeves). Vide pour le clavardage. |
+| type\_intervention | Texte | Type de demande: Question de référence, Question de renseignement, Soutien informatique, Initiation individuelle, Soutien à la recherche, Clavardage ou Non précisé. |
+| modalite | Texte | Virtuel ou Non virtuel. Toujours Virtuel pour le clavardage. Vide pour certaines demandes de référence. |
+| niveau\_service | Texte | Niveau de service rendu (ex. Consultation). Soutien à la recherche seulement; vide pour les autres sources. |
+| type\_service | Texte | Nature du service de soutien à la recherche (ex. Gestion de données de recherche). Soutien à la recherche seulement. |
+| statut\_demandeur | Texte | Statut de la personne qui demande (ex. Étudiant cycles supérieurs). Soutien à la recherche seulement. |
+| faculte\_demandeur | Texte | Faculté de la personne qui demande. Soutien à la recherche seulement. |
+| demande\_iag | Texte | Indique si la demande portait sur l’IA générative (ex. Oui, Non). Soutien à la recherche seulement. |
+| collaborateurs\_internes | Texte | Collègues de la bibliothèque impliqués dans la demande (ex. Aucun, DRIN). Soutien à la recherche seulement. |
+| duree | Nombre | Durée du clavardage en secondes. Clavardage seulement; vide pour les autres sources. |
+| sujets | Texte | Sujets (étiquettes) du clavardage, séparés par des virgules (ex. Référence, Soutien informatique). Clavardage seulement. |
+
+## evenements
+
+Événements organisés par les bibliothèques (ateliers, formations, etc.). Une ligne par événement, avec son nombre d’inscrits.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| id | Texte | Identifiant de l’événement. Relie à inscriptions.evenement\_id. |
+| titre | Texte | Titre de l’événement. |
+| journee | Date | Date de début de l’événement. |
+| session | Date | Session de l’événement: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| proprietaire | Texte | Nom de la personne qui a créé l’événement dans le système. |
+| presentateur | Texte | Nom de la personne qui anime l’événement. Égal au propriétaire quand aucun présentateur n’est indiqué. |
+| nb\_participants | Nombre | Nombre d’inscriptions à l’événement (pas de présences réelles). Peut être 0. |
+
+## inscriptions
+
+Inscriptions aux événements. Une ligne par personne inscrite à un événement. Se relie à evenements par evenement\_id.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| id | Texte | Identifiant de l’inscription. Unique seulement avec evenement\_id. |
+| evenement\_id | Texte | Identifiant de l’événement. Relie à evenements.id. |
+| usager | Texte | Identifiant anonyme (haché) de la personne, si elle est retrouvée dans la clientèle. Vide sinon. À masquer. |
+| courriel | Texte | Courriel haché (anonyme). À masquer. |
+| discipline | Texte | Discipline de la personne inscrite. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
+
+## reservations
+
+Réservations de salles dans les bibliothèques. Une ligne par réservation confirmée ou approuvée; les réservations provisoires, de test et de formation sont exclues.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| id | Nombre | Numéro séquentiel interne, sans signification métier. |
+| usager | Texte | Identifiant anonyme (haché) de la personne, si retrouvée dans la clientèle. À masquer. |
+| courriel | Texte | Courriel haché (anonyme). À masquer. |
+| discipline | Texte | Discipline de la personne qui réserve. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
+| journee | Date | Date de la réservation. |
+| session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| bibliotheque | Texte | Bibliothèque où se trouve la salle réservée (lieu), pas la bibliothèque de la discipline. |
+| categorie | Texte | Catégorie de la ressource réservée (ex. type de salle). |
+| salle | Texte | Nom de la salle réservée. |
+
+## sessions\_ordinateurs
+
+Ouvertures de session sur les postes informatiques publics des bibliothèques. Une ligne par ouverture de session.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| usager | Texte | Identifiant anonyme (haché) de la personne qui ouvre la session. À masquer; sert à compter les personnes distinctes. |
+| courriel | Texte | Courriel haché (anonyme), si la personne est retrouvée dans la clientèle. À masquer. |
+| discipline | Texte | Discipline de la personne. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne. Pour le lieu du poste, utiliser lieu. |
+| session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| journee | Date | Date de l’ouverture de session. |
+| dateheure | Date et heure | Date et heure exactes de l’ouverture de session. |
+| lieu | Texte | Bibliothèque où se trouve le poste utilisé. |
+| ordinateur | Texte | Nom du poste informatique. |
+| duree | Nombre | Durée de la session en minutes. |
+
+## emprunts
+
+Emprunts de documents par des usagers de l’Université, une ligne par emprunt. Les usagers d’autres institutions sont exclus. Les documents d’autres institutions sont comptés (lieu = Bibliothèque extérieure).
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| id | Nombre | Numéro séquentiel interne, sans signification métier. |
+| usager | Texte | Identifiant anonyme (haché) de la personne, si retrouvée dans la clientèle. Vide sinon. À masquer. |
+| courriel | Texte | Courriel haché (anonyme). Vide si la personne n’est pas retrouvée dans la clientèle. À masquer. |
+| discipline | Texte | Discipline de la personne qui emprunte. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne qui emprunte (pas l’endroit de l’emprunt; pour cela, voir lieu). |
+| session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| journee | Date | Date de l’emprunt. |
+| lieu | Texte | Bibliothèque où le document a été emprunté. Vaut Bibliothèque extérieure pour un document provenant d’une autre institution. |
+
+## frequentation
+
+Fréquentation et occupation des bibliothèques, par bibliothèque et par jour. Une ligne par jour et par bibliothèque. Non liée à des personnes.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| journee | Date | Date du jour. |
+| session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| bibliotheque | Texte | Bibliothèque (lieu) où les mesures ont été prises. |
+| frequentation | Nombre | Nombre d’entrées dans la bibliothèque ce jour-là (compteurs d’entrées). Additionner pour un total. |
+| occupation | Nombre | Occupation de la journée en heures-personnes (relevés aux 15 minutes, somme divisée par 4, arrondie à l’entier). Additionner pour obtenir un total sur une période. |
+
+## Objets d’analyse non exposés à Power BI
+
+Ces objets servent aux analyses SQL de l’indicateur d’utilisation (points d’engagement). Ils ne font pas partie du modèle sémantique: Copilot ne les voit pas. Voir indicateur-utilisation-documentation.md.
+
+| Objet | Type | Rôle |
+| --- | --- | --- |
+| poids_services | Table | Points attribués à chaque service (ordinateurs, réservations, événements, emprunts). Modifiable en tout temps. |
+| activites_jour | Vue | Activités par personne, par jour et par service. Une ligne par personne: ne jamais exposer. |
+| points_usagers | Vue | Points par personne et par session. Une ligne par personne: ne jamais exposer. |
+| population_points | Vue | Points de chaque personne de la clientèle, avec 0 pour les personnes sans activité. Une ligne par personne: ne jamais exposer. |
+
+## À confirmer
+
+- **Valeurs listées**: les listes (types d’intervention, niveaux, secteurs) viennent du code et d’extraits de données. Vérifiez-les avec un SELECT DISTINCT avant de publier.
+- **session en date**: ce dictionnaire suppose que sessions-en-date.patch et sa migration SQL sont appliqués (session est une date dans toutes les tables).
+- **disciplines\_stats**: la description suppose que le retrait des bibliothécaires est appliqué (plus de colonne bibliothecaire).
+- **emprunts**: ce dictionnaire suppose que emprunts-harmonisation.patch est appliqué (nouvelle structure de la table) et que les emprunts ont été chargés depuis mai 2022. Les emprunts d’avant le chargement n’existent pas dans les données.
+
+## Sources
+
+- [Instructions IA de Copilot (Microsoft Learn)](https://learn.microsoft.com/power-bi/create-reports/copilot-prepare-data-ai-instructions): limite de 10 000 caractères, emplacement dans Power BI, bonnes pratiques.
+- [Adapter le modèle de données à Copilot (Microsoft Learn)](https://learn.microsoft.com/power-bi/create-reports/copilot-evaluate-data): descriptions des tables et colonnes, limitées aux 200 premiers caractères.
+- [Schéma de données IA (Microsoft Learn)](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-prepare-data-ai-data-schema): choix des champs visibles par Copilot.
+- [Préparer les données pour l’IA (Microsoft Learn)](https://learn.microsoft.com/power-bi/create-reports/copilot-prepare-data-ai): vue d’ensemble, exigences (Q&R activé).
