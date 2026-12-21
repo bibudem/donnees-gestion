@@ -601,6 +601,47 @@ try:
         """
         executer_requete(connexion, requete, logger)
 
+
+    # Les utilisations du proxy
+    if (domaines.getboolean('domaines', 'proxy')):
+
+        nom_table = "proxy"
+
+        # La table temporaire pour le chargement
+        executer_requete(connexion, "DROP TABLE IF EXISTS " + tmp_prefixe + nom_table, logger)
+
+        # Création de la table
+        requete = f"""
+            CREATE TABLE {tmp_prefixe}{nom_table} (
+                id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY ( INCREMENT 1 START 1 MINVALUE 1 MAXVALUE 2147483647 CACHE 1 ),
+                identifiant VARCHAR(255),
+                minute VARCHAR(255),
+                domaine VARCHAR(255)
+            );
+        """
+        executer_requete(connexion, requete, logger)
+
+        # La table qui sera visible dans PowerBI: une ligne par usager et par journée d'utilisation du proxy
+        executer_requete(connexion, "DROP TABLE IF EXISTS " + nom_table, logger)
+
+        # Création de la table
+        requete = f"""
+            CREATE TABLE {nom_table} (
+                id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY ( INCREMENT 1 START 1 MINVALUE 1 MAXVALUE 2147483647 CACHE 1 ),
+                usager VARCHAR(255),
+                courriel VARCHAR(255),
+                discipline VARCHAR(255),
+                bibliotheque VARCHAR(255),
+                session DATE,
+                journee DATE,
+                nb_minutes INTEGER,
+                nb_domaines INTEGER,
+                CONSTRAINT pkey_{nom_table} PRIMARY KEY (id)
+            );
+        """
+        executer_requete(connexion, requete, logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_journee ON {nom_table} (journee)", logger)
+
     
     # Les tables de vérification
     if (domaines.getboolean('domaines', 'verifications')):
