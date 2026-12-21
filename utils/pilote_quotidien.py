@@ -269,3 +269,45 @@ if dossier_emprunts and os.path.isdir(dossier_emprunts):
         logger.error("Aucun fichier d'emprunts trouvé dans " + dossier_emprunts + " pour l'export du " + journee_precedente)
 else:
     logger.error("Le dossier des emprunts n'existe pas ou n'est pas configuré: " + str(dossier_emprunts))
+
+
+#########
+# Proxy #
+#########
+# Principe: on lit le journal du proxy (Squid) de la veille, publié en HTTPS sous la forme
+# <adresse de base>/aaaa-mm-jj.log.bz2 (ex.: le 9 décembre, on lit <adresse de base>/2026-12-08.log.bz2).
+# Le fichier est lu et décompressé directement depuis le réseau: il n'est pas enregistré sur le disque.
+# Paramètres de la section [quotidien] de _config.ini:
+#   proxy = adresse de base (ex.: https://mon.domaine.com/proxy/)
+#   proxy_utilisateur et proxy_mot_de_passe (facultatifs): si l'accès demande une authentification
+adresse_proxy = config.get('quotidien', 'proxy', fallback='').strip()
+
+if adresse_proxy:
+    journee_precedente = (datetime.strptime(journee_actuelle, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
+    url_proxy = adresse_proxy.rstrip("/") + "/" + journee_precedente + ".log.bz2"
+    fichier_csv_proxy = f"{dossier_sortie}{os.path.sep}proxy-{journee_precedente}.csv"
+    script = "extraction/proxy.py"
+    resultat = subprocess.run(["python", script, "--fichier_entree", url_proxy, "--fichier_sortie", fichier_csv_proxy, "--date_debut", journee_precedente, "--date_fin", journee_precedente], capture_output=True, text=True)
+    if (resultat.returncode > 0):
+        # On traite l'erreur mais on ne poursuit pas ce traitement
+        logger.error("Erreur dans l'extraction des données du proxy : " + resultat.stderr)
+    else:
+        # On poursuit avec le chargement
+        script = "chargement/proxy.py"
+        resultat = subprocess.run(["python", script, "--fichier", fichier_csv_proxy], capture_output=True, text=True)
+        if (resultat.returncode > 0):
+            # On traite l'erreur mais on ne poursuit pas ce traitement
+            logger.error("Erreur dans le chargement des données du proxy : " + resultat.stderr)
+        else:
+            # On poursuit avec la transformation
+            script = "transformation/proxy.py"
+            resultat = subprocess.run(["python", script], capture_output=True, text=True)
+            if (resultat.returncode > 0):
+                # On traite l'erreur
+                logger.error("Erreur dans la transformation des données du proxy : " + resultat.stderr)
+            else:
+                # Le CSV contient des identifiants d'usagers en clair: on le supprime une fois la transformation réussie
+                if os.path.exists(fichier_csv_proxy):
+                    os.remove(fichier_csv_proxy)
+else:
+    logger.info("L'adresse du proxy n'est pas configurée: le proxy n'est pas traité")
