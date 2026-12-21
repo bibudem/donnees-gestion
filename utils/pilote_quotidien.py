@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 import argparse
 import os
+import glob
 import sys
 import subprocess
 import configparser
@@ -221,5 +222,50 @@ else:
             logger.error("Erreur dans la transformation des données des ordinateurs publics : " + resultat.stderr)
 
 # TODO:
-#   - emprunts
 #   - statistiques de référence
+
+#######################
+# Fichiers d'emprunts #
+#######################
+# Principe: le système d'emprunts dépose chaque jour un fichier emprunts.aaaa-mm-jj-HH-MM-SS.txt
+# (aaaa-mm-jj = jour de l'export) qui contient les emprunts de la journée précédente.
+# On traite le fichier de la veille, comme pour les autres sources.
+
+# Le dossier est facultatif: s'il n'est pas configuré, on ne fait rien
+dossier_emprunts = config.get('quotidien', 'emprunts', fallback='')
+
+if dossier_emprunts and os.path.isdir(dossier_emprunts):
+    journee_precedente = (datetime.strptime(journee_actuelle, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
+    fichiers = sorted(glob.glob(os.path.join(dossier_emprunts, f"emprunts.{journee_precedente}-*.txt")))
+
+    if fichiers:
+        # S'il y en a plus d'un (reprise de l'export), on prend le plus récent
+        fichier_emprunts = fichiers[-1]
+        fichier_csv_emprunts = f"{dossier_sortie}{os.path.sep}emprunts-{journee_precedente}.csv"
+        script = "extraction/emprunts.py"
+        resultat = subprocess.run(["python", script, "--fichier_entree", fichier_emprunts, "--fichier_sortie", fichier_csv_emprunts], capture_output=True, text=True)
+        if (resultat.returncode > 0):
+            # On traite l'erreur mais on ne poursuit pas ce traitement
+            logger.error("Erreur dans l'extraction des données d'emprunts : " + resultat.stderr)
+        else:
+            # On poursuit avec le chargement des emprunts
+            script = "chargement/emprunts.py"
+            resultat = subprocess.run(["python", script, "--fichier", fichier_csv_emprunts], capture_output=True, text=True)
+            if (resultat.returncode > 0):
+                # On traite l'erreur mais on ne poursuit pas ce traitement
+                logger.error("Erreur dans le chargement des données d'emprunts : " + resultat.stderr)
+            else:
+                # On poursuit avec la transformation des emprunts
+                script = "transformation/emprunts.py"
+                resultat = subprocess.run(["python", script], capture_output=True, text=True)
+                if (resultat.returncode > 0):
+                    # On traite l'erreur
+                    logger.error("Erreur dans la transformation des données d'emprunts : " + resultat.stderr)
+                else:
+                    # Le CSV contient les codes à barres en clair: on le supprime une fois la transformation réussie
+                    if os.path.exists(fichier_csv_emprunts):
+                        os.remove(fichier_csv_emprunts)
+    else:
+        logger.error("Aucun fichier d'emprunts trouvé dans " + dossier_emprunts + " pour l'export du " + journee_precedente)
+else:
+    logger.error("Le dossier des emprunts n'existe pas ou n'est pas configuré: " + str(dossier_emprunts))

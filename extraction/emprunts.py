@@ -22,9 +22,19 @@ logger = logging.getLogger("extraction/emprunts.py")
 # Les arguments en ligne de commande
 args = parse_arguments()
 
-# Le nom de la colonne de date dans l'export, et celui qu'on lui donne dans le fichier de sortie
+# Les colonnes de l'export à conserver, avec le nom qu'on leur donne en sortie (dans l'ordre de la table _tmp_emprunts).
+# Les autres colonnes de l'export (par exemple institution_pret) sont ignorées.
 colonne_date_entree = "Date/heure de l'évènement"
-colonne_date_sortie = "date"
+colonnes = [
+    ("cb_document", "cb_document"),
+    ("Cote du document", "cote"),
+    ("bibliotheque_pret", "bibliotheque_pret"),
+    ("cb_usager", "cb_usager"),
+    (colonne_date_entree, "date"),
+    ("bibliotheque_document", "bibliotheque_document"),
+    ("institution_doc", "institution_doc"),
+    ("institution_usager", "institution_usager"),
+]
 
 # Le format de date attendu en sortie: aaaa-mm-jj HH:MM:SS
 format_iso = re.compile(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$')
@@ -48,19 +58,24 @@ nb_dates_invalides = 0
 with open(args.fichier_entree, 'r', encoding='utf8') as fichier_entree, open(args.fichier_sortie, 'w', encoding='utf8', newline='') as fichier_sortie:
     lecteur = csv.DictReader(fichier_entree, delimiter='\t')
 
-    # On renomme la colonne de date
-    entetes = [colonne_date_sortie if colonne == colonne_date_entree else colonne for colonne in lecteur.fieldnames]
+    # On s'assure que toutes les colonnes nécessaires sont dans l'export
+    manquantes = [entree for entree, sortie in colonnes if entree not in (lecteur.fieldnames or [])]
+    if len(manquantes) > 0:
+        message = f"Colonnes absentes du fichier {args.fichier_entree}: {manquantes}. Colonnes trouvées: {lecteur.fieldnames}"
+        logger.error(message)
+        print(message, file=sys.stderr)
+        sys.exit(1)
 
-    ecrivain = csv.DictWriter(fichier_sortie, fieldnames=entetes, delimiter='\t')
+    ecrivain = csv.DictWriter(fichier_sortie, fieldnames=[sortie for entree, sortie in colonnes], delimiter='\t')
     ecrivain.writeheader()
 
     for ligne in lecteur:
+        sortie = {nom_sortie: (ligne.get(nom_entree) or '') for nom_entree, nom_sortie in colonnes}
         # On convertit la date (None si elle est invalide: la ligne sera supprimée à la transformation)
-        date = convertir_date(ligne.pop(colonne_date_entree, None))
-        if date is None:
+        sortie["date"] = convertir_date(ligne.get(colonne_date_entree))
+        if sortie["date"] is None:
             nb_dates_invalides += 1
-        ligne[colonne_date_sortie] = date
-        ecrivain.writerow(ligne)
+        ecrivain.writerow(sortie)
         nb_lignes += 1
 
 logger.info(f"{nb_lignes} lignes écrites dans {args.fichier_sortie} ({nb_dates_invalides} avec une date invalide)")
