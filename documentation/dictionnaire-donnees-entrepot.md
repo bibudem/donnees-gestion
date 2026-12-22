@@ -1,13 +1,23 @@
-# Dictionnaire de données de l’entrepôt
+# Dictionnaire de données de l’entrepôt de données de gestion des bibliothèques de l'UdeM
 
-Mis à jour le 21 décembre 2026.
+Mis à jour le 22 décembre 2026.
+
+L'entrepôt de données de gestion est une base de données PostgreSQL qui accumule des données issues de l'utilisation de certains systèmes des bibliothèques de l'UdeM. Il contient ainsi des traces des activités des usagers.
+
+Cet entrepôt ne remplace pas les systèmes pour l'accès complet aux données. Il ne contient qu'une partie des données, soit parce qu'elles sont moins précises (par exemple, la date d'une activité n'est jamais plus précise qu'une journée) ou parce qu'elles laissent tomber certaines informations.
+
+L'objectif principal de l'entrepôt est de pouvoir croiser des données entre les systèmes, et en particulier les données qui sont associées à des usagers. Ainsi, il est possible de connaître l'utilisation de certains services par usager (anonymisé), par discipline, etc.
+
+La base de données est faite de manière à ce qu'une partie de ces données soient exposées sous la forme d'un modèle sémantique dans PowerBi, afin de les visualiser de différentes façons.
 
 Ce dictionnaire décrit les dix tables exposées à Power BI et propose les instructions à donner à Copilot. Copilot lit les 200 premiers caractères d’une description et accepte jusqu’à 10 000 caractères d’instructions: tout ce qui suit respecte ces limites.
 
 ## Mise en place dans Power BI
 
+Pour effectuer les opérations ci-dessous, si vous les avez les droits nécessaires, aller dans l'espace _Données de gestion_ de PowerBi et ouvrir le modèle sémantique _Données de gestion_.
+
 1. Copiez chaque description des tables ci-dessous dans le champ **Description** du volet Propriétés (table, puis chaque colonne). Copilot ne lit que les 200 premiers caractères: toutes les descriptions ci-dessous respectent cette limite.
-2. Dans **Préparer les données pour l’IA** (ruban Accueil), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 6 100). Il faut avoir activé Q&R sur le modèle sémantique.
+2. Dans **Préparer les données pour l’IA** (ruban Accueil, icône Copilot), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 6 100). Il faut avoir activé Q&R sur le modèle sémantique (dans le menu _Fichier_, puis _Paramètres_, section _Questions et réposes_).
 3. Dans le même dialogue, section du **schéma de données IA**, décochez les colonnes techniques: usager, courriel, codebarres, code\_programme, code\_unite, id, et les id de liaison. Masquez-les aussi dans le modèle.
 4. Testez avec une dizaine de questions réelles, puis ajustez les instructions. Copilot interprète les instructions, il ne les applique pas à la lettre.
 
@@ -17,15 +27,15 @@ Texte à coller tel quel dans Ajouter des instructions IA.
 
 ```text
 CONTEXTE
-Les données décrivent l'utilisation des bibliothèques d'une université francophone: clientèle, demandes de service, événements, réservations de salles, emprunts de documents, utilisation du proxy d'accès aux ressources électroniques, postes informatiques et fréquentation. Réponds en français. Les données commencent en mai 2022, sauf emprunts (depuis le 28 mai 2024) et proxy (depuis le 14 juillet 2026).
+Les données décrivent l'utilisation des bibliothèques d'une université francophone: clientèle, demandes de service, événements, réservations de salles, emprunts de documents, utilisation du proxy d'accès aux ressources électroniques, utilisation des postes informatiques et fréquentation. Réponds en français. Les données commencent en mai 2022, sauf emprunts (depuis le 28 mai 2024) et proxy (depuis le 14 juillet 2026).
 
 TEMPS
-- Une session est une période de 4 mois: janvier-avril, mai-août, septembre-décembre. La colonne session contient le 1er jour de la session (1er janvier, 1er mai ou 1er septembre).
+- Une session est une période de 4 mois: janvier-avril (hiver), mai-août (été), septembre-décembre (automne). La colonne session contient le 1er jour de la session (1er janvier, 1er mai ou 1er septembre).
 - Pour les tendances, regroupe par session ou par mois. Utilise journee (jamais dateheure) pour les dates.
 - La session en cours est incomplète: ne la compare pas à une session terminée sans le signaler.
 
 CLIENTÈLE (dénominateur)
-- La table clientele est une photo par session (un seul instantané par session). Elle ne contient que les étudiants, les professeurs et les chargés de cours. Le personnel de soutien n'en fait pas partie.
+- La table clientele est une photo par session (un seul instantané par session). Elle ne contient que les étudiants, les professeurs et les chargés de cours. Le personnel de soutien n'en fait pas partie. Elle permet de connaître le nombre d'usagers potentiels pour chaque session.
 - disciplines_stats contient les mêmes personnes déjà comptées par discipline, fonction, niveau et session (colonne nb_personnes). N'additionne jamais clientele et disciplines_stats ensemble: c'est la même population. Pour un total de personnes, fais la somme de nb_personnes.
 - Pour un taux d'utilisation (par discipline, fonction ou niveau), divise le nombre de personnes distinctes (usager) ayant fait l'activité par nb_personnes de la même session, même discipline et même fonction.
 - Dans toutes les tables, session est une date (1er jour de la session): elle relie les tables entre elles.
@@ -37,7 +47,7 @@ PERSONNES ET CONFIDENTIALITÉ
 
 SENS DU MOT « BIBLIOTHÈQUE »
 - Dans clientele, disciplines_stats et inscriptions: bibliothèque de la discipline de la personne (pas l'endroit où elle va).
-- Dans reservations et frequentation: bibliothèque où se trouve la salle ou où la mesure a été prise (lieu).
+- Dans reservations et frequentation: bibliothèque où se trouve la salle où la mesure a été prise (lieu).
 - Dans emprunts: lieu = bibliothèque où le document a été emprunté; bibliotheque = bibliothèque de la discipline de la personne.
 - Dans proxy: bibliotheque = bibliothèque de la discipline de la personne (il n'y a pas de lieu).
 - Dans sessions_ordinateurs: lieu = bibliothèque du poste utilisé; bibliotheque = bibliothèque de la discipline de la personne.
@@ -101,7 +111,7 @@ Nombre de personnes de la clientèle par discipline, fonction, niveau et session
 | --- | --- | --- |
 | discipline | Texte | Discipline de rattachement. |
 | bibliotheque | Texte | Bibliothèque qui dessert la discipline. |
-| secteur | Texte | Secteur facultaire qui regroupe la bibliothèque (Sociétés et création, Santé Sciences, Lettres et sciences humaines). |
+| secteur | Texte | Secteur administratif qui regroupe la bibliothèque (Sociétés et création, Santé Sciences, Lettres et sciences humaines). |
 | fonction | Texte | Étudiant, Professeur ou Chargé de cours. |
 | niveau | Texte | Niveau d’études (1er, 2e, 3e cycle, Certificat, etc.) ou Professeur / Chargé de cours. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
@@ -131,7 +141,7 @@ Demandes de service au public, de trois sources fusionnées: référence, soutie
 
 ## evenements
 
-Événements organisés par les bibliothèques (ateliers, formations, etc.). Une ligne par événement, avec son nombre d’inscrits.
+Événements organisés par les bibliothèques (ateliers, formations, etc.). Une ligne par événement, avec son nombre d’inscrits (et non le nombre de participants, qui n'est pas connu ici).
 
 | Colonne | Type | Description |
 | --- | --- | --- |
@@ -145,7 +155,7 @@ Demandes de service au public, de trois sources fusionnées: référence, soutie
 
 ## inscriptions
 
-Inscriptions aux événements. Une ligne par personne inscrite à un événement. Se relie à evenements par evenement\_id.
+Inscriptions aux événements. Une ligne par personne inscrite à un événement. Se relie à evenements par evenement\_id. À noter que les usagers peuvent s'inscrire aux événements sans s'authentifier, et ainsi fournir une adresse courriel qui est hors UdeM. Dans ce cas, nous ne pouvons connaître sa discipline, et ça explique pourquoi une proportion importante des inscriptions n'est pas liée à une discipline. 
 
 | Colonne | Type | Description |
 | --- | --- | --- |
@@ -245,10 +255,8 @@ Ces objets servent aux analyses SQL de l’indicateur d’utilisation (points d�
 ## À confirmer
 
 - **Valeurs listées**: les listes (types d’intervention, niveaux, secteurs) viennent du code et d’extraits de données. Vérifiez-les avec un SELECT DISTINCT avant de publier.
-- **session en date**: ce dictionnaire suppose que sessions-en-date.patch et sa migration SQL sont appliqués (session est une date dans toutes les tables).
-- **disciplines\_stats**: la description suppose que le retrait des bibliothécaires est appliqué (plus de colonne bibliothecaire).
-- **emprunts**: ce dictionnaire suppose que emprunts-harmonisation.patch est appliqué (nouvelle structure de la table) et que les emprunts ont été chargés depuis le 28 mai 2024 (début des exports). Les emprunts d’avant cette date n’existent pas dans les données.
-- **proxy**: ce dictionnaire suppose que proxy.patch est appliqué (tables proxy et \_tmp\_proxy) et que les journaux ont été chargés depuis le 14 juillet 2026. Le proxy ne voit que les accès authentifiés (surtout hors campus): un changement dans la façon d’accéder aux ressources peut faire varier la mesure sans lien avec l’engagement.
+
+
 
 ## Sources
 
