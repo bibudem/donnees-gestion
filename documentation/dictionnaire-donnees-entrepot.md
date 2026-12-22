@@ -1,13 +1,13 @@
 # Dictionnaire de données de l’entrepôt
 
-Mis à jour le 2026-12-19.
+Mis à jour le 21 décembre 2026.
 
-Ce dictionnaire décrit les neuf tables exposées à Power BI et propose les instructions à donner à Copilot. Copilot lit les 200 premiers caractères d’une description et accepte jusqu’à 10 000 caractères d’instructions: tout ce qui suit respecte ces limites.
+Ce dictionnaire décrit les dix tables exposées à Power BI et propose les instructions à donner à Copilot. Copilot lit les 200 premiers caractères d’une description et accepte jusqu’à 10 000 caractères d’instructions: tout ce qui suit respecte ces limites.
 
 ## Mise en place dans Power BI
 
 1. Copiez chaque description des tables ci-dessous dans le champ **Description** du volet Propriétés (table, puis chaque colonne). Copilot ne lit que les 200 premiers caractères: toutes les descriptions ci-dessous respectent cette limite.
-2. Dans **Préparer les données pour l’IA** (ruban Accueil), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 4 700). Il faut avoir activé Q&R sur le modèle sémantique.
+2. Dans **Préparer les données pour l’IA** (ruban Accueil), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 6 100). Il faut avoir activé Q&R sur le modèle sémantique.
 3. Dans le même dialogue, section du **schéma de données IA**, décochez les colonnes techniques: usager, courriel, codebarres, code\_programme, code\_unite, id, et les id de liaison. Masquez-les aussi dans le modèle.
 4. Testez avec une dizaine de questions réelles, puis ajustez les instructions. Copilot interprète les instructions, il ne les applique pas à la lettre.
 
@@ -17,7 +17,7 @@ Texte à coller tel quel dans Ajouter des instructions IA.
 
 ```text
 CONTEXTE
-Les données décrivent l'utilisation des bibliothèques d'une université francophone: clientèle, demandes de service, événements, réservations de salles, emprunts de documents, postes informatiques et fréquentation. Réponds en français. Les données commencent en mai 2022.
+Les données décrivent l'utilisation des bibliothèques d'une université francophone: clientèle, demandes de service, événements, réservations de salles, emprunts de documents, utilisation du proxy d'accès aux ressources électroniques, postes informatiques et fréquentation. Réponds en français. Les données commencent en mai 2022, sauf emprunts (depuis le 28 mai 2024) et proxy (depuis le 14 juillet 2026).
 
 TEMPS
 - Une session est une période de 4 mois: janvier-avril, mai-août, septembre-décembre. La colonne session contient le 1er jour de la session (1er janvier, 1er mai ou 1er septembre).
@@ -39,6 +39,7 @@ SENS DU MOT « BIBLIOTHÈQUE »
 - Dans clientele, disciplines_stats et inscriptions: bibliothèque de la discipline de la personne (pas l'endroit où elle va).
 - Dans reservations et frequentation: bibliothèque où se trouve la salle ou où la mesure a été prise (lieu).
 - Dans emprunts: lieu = bibliothèque où le document a été emprunté; bibliotheque = bibliothèque de la discipline de la personne.
+- Dans proxy: bibliotheque = bibliothèque de la discipline de la personne (il n'y a pas de lieu).
 - Dans sessions_ordinateurs: lieu = bibliothèque du poste utilisé; bibliotheque = bibliothèque de la discipline de la personne.
 - Dans demandes: unite = bibliothèque ou unité qui a répondu.
 - Pour comparer les lieux, utilise frequentation.bibliotheque, reservations.bibliotheque, emprunts.lieu et sessions_ordinateurs.lieu. Pour comparer les disciplines, utilise discipline.
@@ -54,8 +55,14 @@ DEMANDES
 - nb_participants compte les inscriptions, pas les présences. Pour les participants distincts, utilise inscriptions (usager).
 
 EMPRUNTS
-- emprunts = une ligne par emprunt de document par une personne de l'Université. Pour compter des emprunts, compte les lignes; pour des emprunteurs, compte les usager distincts.
+- emprunts = une ligne par emprunt de document par une personne de l'Université. Pour compter des emprunts, compte les lignes; pour des emprunteurs, compte les usager distincts. Les emprunts commencent le 28 mai 2024: ne conclus pas à une absence d'emprunts avant cette date.
 - Un document d'une autre institution a lieu = Bibliothèque extérieure. Une ligne sans usager vient d'une personne non retrouvée dans la clientèle (discipline Inconnue).
+
+PROXY
+- proxy = une ligne par personne et par journée où elle a utilisé le proxy d'accès aux ressources électroniques (surtout hors campus). Il mesure l'étendue (personnes distinctes) et la régularité (journées distinctes par personne), pas le contenu consulté.
+- Pour des personnes actives, compte les usager distincts; pour la régularité, compte les journées distinctes par usager. Les données commencent le 14 juillet 2026: ne compare pas aux sessions antérieures.
+- nb_minutes = minutes distinctes avec au moins une requête dans la journée; nb_domaines = domaines distincts consultés. Ce ne sont ni des durées de lecture ni des documents: n'additionne pas nb_minutes comme du temps. Quelques comptes automatisés ont des valeurs extrêmes: préfère la médiane.
+- Les personnes non retrouvées dans la clientèle (personnel, personnes externes) ne sont pas dans proxy. Une discipline Inconnue veut dire ici que la personne est connue mais sans discipline.
 
 FRÉQUENTATION
 - frequentation = nombre d'entrées par jour et par bibliothèque. Additionne pour une période. Ne la confonds pas avec le nombre de personnes distinctes.
@@ -183,7 +190,7 @@ Ouvertures de session sur les postes informatiques publics des bibliothèques. U
 
 ## emprunts
 
-Emprunts de documents par des usagers de l’Université, une ligne par emprunt. Les usagers d’autres institutions sont exclus. Les documents d’autres institutions sont comptés (lieu = Bibliothèque extérieure).
+Emprunts de documents depuis le 28 mai 2024, une ligne par emprunt. Usagers d’autres institutions exclus; documents d’autres institutions comptés (lieu = Bibliothèque extérieure).
 
 | Colonne | Type | Description |
 | --- | --- | --- |
@@ -195,6 +202,22 @@ Emprunts de documents par des usagers de l’Université, une ligne par emprunt.
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
 | journee | Date | Date de l’emprunt. |
 | lieu | Texte | Bibliothèque où le document a été emprunté. Vaut Bibliothèque extérieure pour un document provenant d’une autre institution. |
+
+## proxy
+
+Utilisation du proxy d’accès aux ressources électroniques, une ligne par personne et par journée (depuis le 14 juillet 2026). Seules les personnes retrouvées dans la clientèle sont conservées.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| id | Nombre | Numéro séquentiel interne, sans signification métier. |
+| usager | Texte | Identifiant anonyme (haché) de la personne. Sert à compter les personnes distinctes. À masquer. |
+| courriel | Texte | Courriel haché (anonyme) de la personne. À masquer. |
+| discipline | Texte | Discipline de la personne. Vaut Inconnue si elle est dans la clientèle sans discipline. |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne (il n’y a pas de lieu d’utilisation). |
+| session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
+| journee | Date | Journée d’utilisation du proxy. |
+| nb\_minutes | Nombre | Minutes distinctes avec au moins une requête ce jour-là. Mesure l’étalement de l’activité, pas un temps de lecture. Quelques valeurs extrêmes (comptes automatisés). |
+| nb\_domaines | Nombre | Domaines distincts consultés ce jour-là (plateformes de base, sans les services techniques comme doi.org). Mesure la diversité des accès. |
 
 ## frequentation
 
@@ -214,17 +237,18 @@ Ces objets servent aux analyses SQL de l’indicateur d’utilisation (points d�
 
 | Objet | Type | Rôle |
 | --- | --- | --- |
-| poids_services | Table | Points attribués à chaque service (ordinateurs, réservations, événements, emprunts). Modifiable en tout temps. |
-| activites_jour | Vue | Activités par personne, par jour et par service. Une ligne par personne: ne jamais exposer. |
-| points_usagers | Vue | Points par personne et par session. Une ligne par personne: ne jamais exposer. |
-| population_points | Vue | Points de chaque personne de la clientèle, avec 0 pour les personnes sans activité. Une ligne par personne: ne jamais exposer. |
+| poids\_services | Table | Points attribués à chaque service (ordinateurs, réservations, événements, emprunts). Modifiable en tout temps. |
+| activites\_jour | Vue | Activités par personne, par jour et par service. Une ligne par personne: ne jamais exposer. |
+| points\_usagers | Vue | Points par personne et par session. Une ligne par personne: ne jamais exposer. |
+| population\_points | Vue | Points de chaque personne de la clientèle, avec 0 pour les personnes sans activité. Une ligne par personne: ne jamais exposer. |
 
 ## À confirmer
 
 - **Valeurs listées**: les listes (types d’intervention, niveaux, secteurs) viennent du code et d’extraits de données. Vérifiez-les avec un SELECT DISTINCT avant de publier.
 - **session en date**: ce dictionnaire suppose que sessions-en-date.patch et sa migration SQL sont appliqués (session est une date dans toutes les tables).
 - **disciplines\_stats**: la description suppose que le retrait des bibliothécaires est appliqué (plus de colonne bibliothecaire).
-- **emprunts**: ce dictionnaire suppose que emprunts-harmonisation.patch est appliqué (nouvelle structure de la table) et que les emprunts ont été chargés depuis mai 2022. Les emprunts d’avant le chargement n’existent pas dans les données.
+- **emprunts**: ce dictionnaire suppose que emprunts-harmonisation.patch est appliqué (nouvelle structure de la table) et que les emprunts ont été chargés depuis le 28 mai 2024 (début des exports). Les emprunts d’avant cette date n’existent pas dans les données.
+- **proxy**: ce dictionnaire suppose que proxy.patch est appliqué (tables proxy et \_tmp\_proxy) et que les journaux ont été chargés depuis le 14 juillet 2026. Le proxy ne voit que les accès authentifiés (surtout hors campus): un changement dans la façon d’accéder aux ressources peut faire varier la mesure sans lien avec l’engagement.
 
 ## Sources
 
