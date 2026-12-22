@@ -275,7 +275,7 @@ else:
 # Proxy #
 #########
 # Principe: on lit le journal du proxy (Squid) de la veille, publié en HTTPS sous la forme
-# <adresse de base>/aaaa-mm-jj.log.bz2 (ex.: le 9 décembre, on lit <adresse de base>/2026-12-08.log.bz2).
+# <adresse de base>/squid-accesslog-aaaammjj.bz2 (ex.: le 15 juillet 2026, on lit <adresse de base>/squid-accesslog-20260714.bz2).
 # Le fichier est lu et décompressé directement depuis le réseau: il n'est pas enregistré sur le disque.
 # Paramètres de la section [quotidien] de _config.ini:
 #   proxy = adresse de base (ex.: https://mon.domaine.com/proxy/)
@@ -284,7 +284,7 @@ adresse_proxy = config.get('quotidien', 'proxy', fallback='').strip()
 
 if adresse_proxy:
     journee_precedente = (datetime.strptime(journee_actuelle, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
-    url_proxy = adresse_proxy.rstrip("/") + "/" + journee_precedente + ".log.bz2"
+    url_proxy = adresse_proxy.rstrip("/") + "/squid-accesslog-" + journee_precedente.replace("-", "") + ".bz2"
     fichier_csv_proxy = f"{dossier_sortie}{os.path.sep}proxy-{journee_precedente}.csv"
     script = "extraction/proxy.py"
     resultat = subprocess.run(["python", script, "--fichier_entree", url_proxy, "--fichier_sortie", fichier_csv_proxy, "--date_debut", journee_precedente, "--date_fin", journee_precedente], capture_output=True, text=True)
