@@ -44,7 +44,7 @@ try:
     # Ensuite on charge les données
     requete = f"""
         INSERT INTO {nom_table}
-        (Enregistrement, Secteur, Date, Entrees)
+        (Enregistrement, Lieu, Date, Entrees)
         VALUES %s
     """
     copy_from_csv(connexion, requete, chemin_fichier_csv, logger, ",")
@@ -66,7 +66,7 @@ try:
     # Ensuite on charge les données
     requete = f"""
         INSERT INTO {nom_table}
-        (Enregistrement, Secteur, Date, Occupation)
+        (Enregistrement, Lieu, Date, Occupation)
         VALUES %s
     """
     copy_from_csv(connexion, requete, chemin_fichier_csv, logger, ",")

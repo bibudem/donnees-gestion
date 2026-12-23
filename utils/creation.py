@@ -164,7 +164,7 @@ try:
                 discipline VARCHAR(255),
                 journee DATE,
                 session DATE,
-                bibliotheque VARCHAR(255),
+                lieu VARCHAR(255),
                 categorie VARCHAR(255),
                 salle VARCHAR(255),
                 CONSTRAINT pkey_{nom_table} PRIMARY KEY (id)
@@ -262,7 +262,7 @@ try:
         requete = f"""
             CREATE TABLE {tmp_prefixe}{nom_table} (
                 ID INTEGER,
-                Secteur VARCHAR(100),
+                Lieu VARCHAR(100),
                 Station VARCHAR(100),
                 Utilisateur_Login VARCHAR(255),
                 Ouverture_session TIMESTAMP,
@@ -306,7 +306,7 @@ try:
         requete = f"""
             CREATE TABLE {tmp_prefixe}{nom_table} (
                 Enregistrement INTEGER,
-                Secteur VARCHAR(100),
+                Lieu VARCHAR(100),
                 Date TIMESTAMP,
                 Entrees INTEGER,
                 CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (enregistrement)
@@ -322,10 +322,10 @@ try:
             CREATE TABLE {nom_table} (
                 journee DATE,
                 session DATE,
-                bibliotheque VARCHAR(100),
+                lieu VARCHAR(100),
                 frequentation INTEGER,
                 occupation INTEGER,
-                CONSTRAINT pkey_{nom_table} PRIMARY KEY (journee, bibliotheque)
+                CONSTRAINT pkey_{nom_table} PRIMARY KEY (journee, lieu)
             );
         """
         executer_requete(connexion, requete, logger)
@@ -338,7 +338,7 @@ try:
         requete = f"""
             CREATE TABLE {tmp_prefixe}{nom_table} (
                 Enregistrement INTEGER,
-                Secteur VARCHAR(100),
+                Lieu VARCHAR(100),
                 Date TIMESTAMP,
                 Occupation INTEGER,
                 CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (enregistrement)
@@ -572,10 +572,10 @@ try:
                 id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY ( INCREMENT 1 START 1 MINVALUE 1 MAXVALUE 2147483647 CACHE 1 ),
                 cb_document VARCHAR(255),
                 cote VARCHAR(255),
-                bibliotheque_pret VARCHAR(255),
+                lieu_pret VARCHAR(255),
                 cb_usager VARCHAR(255),
                 date VARCHAR(255),
-                bibliotheque_document VARCHAR(255),
+                lieu_document VARCHAR(255),
                 institution_doc VARCHAR(255),
                 institution_usager VARCHAR(255)
             );

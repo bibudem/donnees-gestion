@@ -26,8 +26,8 @@ try:
     logger.info(f"Début de la transformation des données de fréquentation et d'occupation")
     connexion = se_connecter_a_la_base_de_donnees(logger)
 
-    # On vérifie si on a les bons noms de bibliothèque
-    requete = "SELECT t.secteur FROM _tmp_frequentation t WHERE t.secteur NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Fréquentation') GROUP BY t.secteur"
+    # On vérifie si on a les bons noms de lieu
+    requete = "SELECT t.lieu FROM _tmp_frequentation t WHERE t.lieu NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Fréquentation') GROUP BY t.lieu"
     with connexion.cursor() as cursor:
         executer_requete_select(cursor, requete, logger)
         resultats = cursor.fetchall()
@@ -36,16 +36,16 @@ try:
             noms_colonnes = [desc[0] for desc in cursor.description]
             res = cursor2csv(resultats, noms_colonnes)
             intro = """
-La vérification des bibliothèques pour la fréquentation a identifié de nouvelles bibliothèques non prises en charge.
+La vérification des lieux pour la fréquentation a identifié de nouveaux lieux non pris en charge.
 
 Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
 
 
 """
-            envoyer_courriel("Entrepôt de données - Nouvelles bibliothèques pour la fréquentation", intro + res, logger)
+            envoyer_courriel("Entrepôt de données - Nouveaux lieux pour la fréquentation", intro + res, logger)
             sys.exit(1)
 
-    requete = "SELECT t.secteur FROM _tmp_occupation t WHERE t.secteur NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Fréquentation') GROUP BY t.secteur"
+    requete = "SELECT t.lieu FROM _tmp_occupation t WHERE t.lieu NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Fréquentation') GROUP BY t.lieu"
     with connexion.cursor() as cursor:
         executer_requete_select(cursor, requete, logger)
         resultats = cursor.fetchall()
@@ -54,24 +54,24 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
             noms_colonnes = [desc[0] for desc in cursor.description]
             res = cursor2csv(resultats, noms_colonnes)
             intro = """
-La vérification des bibliothèques pour l'occupation a identifié de nouvelles bibliothèques non prises en charge.
+La vérification des lieux pour l'occupation a identifié de nouveaux lieux non pris en charge.
 
 Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
 
 
 """
-            envoyer_courriel("Entrepôt de données - Nouvelles bibliothèques pour l'occupation", intro + res, logger)
+            envoyer_courriel("Entrepôt de données - Nouveaux lieux pour l'occupation", intro + res, logger)
             sys.exit(1)
 
-    # On corrige les noms de bibliothèque dans les données temporaires,
-    # avant l'insertion, pour que la clé (journee, bibliotheque) et la
+    # On corrige les noms de lieu dans les données temporaires,
+    # avant l'insertion, pour que la clé (journee, lieu) et la
     # jointure avec l'occupation utilisent les mêmes noms
     for nom_table in ("_tmp_frequentation", "_tmp_occupation"):
         requete = f"""
             UPDATE {nom_table} t
-            SET secteur = s.accepter
+            SET lieu = s.accepter
             FROM _synonymes s
-            WHERE t.secteur = s.rejeter
+            WHERE t.lieu = s.rejeter
             AND s.domaine = 'Fréquentation'
         """
         executer_requete(connexion, requete, logger)
@@ -79,10 +79,10 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     # On va copier les données temporaires dans la table finale
     requete = """
         INSERT INTO frequentation
-        (journee, bibliotheque, frequentation)
-        SELECT DATE_TRUNC('day', date) as jour, secteur, SUM(entrees)
-        FROM _tmp_frequentation GROUP BY jour, secteur
-        ON CONFLICT (journee, bibliotheque)
+        (journee, lieu, frequentation)
+        SELECT DATE_TRUNC('day', date) as jour, lieu, SUM(entrees)
+        FROM _tmp_frequentation GROUP BY jour, lieu
+        ON CONFLICT (journee, lieu)
         DO UPDATE SET
             frequentation = EXCLUDED.frequentation,
             occupation = NULL,
@@ -92,7 +92,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     requete = """
         UPDATE frequentation SET occupation =
             (SELECT SUM(t.occupation)/4 FROM _tmp_occupation t
-            WHERE t.secteur = bibliotheque 
+            WHERE t.lieu = frequentation.lieu
             AND DATE_TRUNC('day', t.date) = journee)
         WHERE occupation IS NULL;
     """

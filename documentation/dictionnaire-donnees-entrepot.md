@@ -45,14 +45,11 @@ PERSONNES ET CONFIDENTIALITÉ
 - N'affiche jamais usager, courriel ni codebarres. Ils ne servent qu'à compter et à relier les tables.
 - La discipline Inconnue signifie que la personne n'a pas été retrouvée dans la clientèle (par exemple du personnel ou une personne externe). Exclus Inconnue des analyses par discipline, sauf si on demande de la montrer.
 
-SENS DU MOT « BIBLIOTHÈQUE »
-- Dans clientele, disciplines_stats et inscriptions: bibliothèque de la discipline de la personne (pas l'endroit où elle va).
-- Dans reservations et frequentation: bibliothèque où se trouve la salle où la mesure a été prise (lieu).
-- Dans emprunts: lieu = bibliothèque où le document a été emprunté; bibliotheque = bibliothèque de la discipline de la personne.
-- Dans proxy: bibliotheque = bibliothèque de la discipline de la personne (il n'y a pas de lieu).
-- Dans sessions_ordinateurs: lieu = bibliothèque du poste utilisé; bibliotheque = bibliothèque de la discipline de la personne.
+SENS DES COLONNES « BIBLIOTHEQUE » ET « LIEU »
+- bibliotheque = toujours la bibliothèque de la discipline de la personne (pas l'endroit où elle va). Elle se trouve dans clientele, disciplines_stats, emprunts, proxy et sessions_ordinateurs.
+- lieu = toujours une bibliothèque physique: où se trouve la salle réservée (reservations), où le document a été emprunté (emprunts), où se trouve le poste utilisé (sessions_ordinateurs), où les mesures ont été prises (frequentation). Il n'y a pas de lieu dans proxy.
 - Dans demandes: unite = bibliothèque ou unité qui a répondu.
-- Pour comparer les lieux, utilise frequentation.bibliotheque, reservations.bibliotheque, emprunts.lieu et sessions_ordinateurs.lieu. Pour comparer les disciplines, utilise discipline.
+- Pour comparer les endroits, utilise la colonne lieu. Pour comparer les disciplines ou les bibliothèques des disciplines, utilise discipline ou bibliotheque.
 
 DEMANDES
 - demandes fusionne trois sources (colonne source): reference, soutien-recherche et clavardage. L'identifiant id n'est unique qu'avec source. Pour compter des demandes, compte les lignes.
@@ -66,7 +63,7 @@ DEMANDES
 
 EMPRUNTS
 - emprunts = une ligne par emprunt de document par une personne de l'Université. Pour compter des emprunts, compte les lignes; pour des emprunteurs, compte les usager distincts. Les emprunts commencent le 28 mai 2024: ne conclus pas à une absence d'emprunts avant cette date.
-- Un document d'une autre institution a lieu = Bibliothèque extérieure. Une ligne sans usager vient d'une personne non retrouvée dans la clientèle (discipline Inconnue).
+- Un document d'une autre institution a pour lieu « Bibliothèque extérieure ». Une ligne sans usager vient d'une personne non retrouvée dans la clientèle (discipline Inconnue).
 
 PROXY
 - proxy = une ligne par personne et par journée où elle a utilisé le proxy d'accès aux ressources électroniques (surtout hors campus). Il mesure l'étendue (personnes distinctes) et la régularité (journées distinctes par personne), pas le contenu consulté.
@@ -75,7 +72,7 @@ PROXY
 - Les personnes non retrouvées dans la clientèle (personnel, personnes externes) ne sont pas dans proxy. Une discipline Inconnue veut dire ici que la personne est connue mais sans discipline.
 
 FRÉQUENTATION
-- frequentation = nombre d'entrées par jour et par bibliothèque. Additionne pour une période. Ne la confonds pas avec le nombre de personnes distinctes.
+- frequentation = nombre d'entrées par jour et par lieu. Additionne pour une période. Ne la confonds pas avec le nombre de personnes distinctes.
 - occupation est en heures-personnes (relevés aux 15 minutes, divisés par 4): une personne présente une heure compte 1. Ne l'additionne pas avec frequentation, qui compte des entrées.
 
 AMBIGUÏTÉ
@@ -177,7 +174,7 @@ Réservations de salles dans les bibliothèques. Une ligne par réservation conf
 | discipline | Texte | Discipline de la personne qui réserve. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
 | journee | Date | Date de la réservation. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
-| bibliotheque | Texte | Bibliothèque où se trouve la salle réservée (lieu), pas la bibliothèque de la discipline. |
+| lieu | Texte | Bibliothèque (lieu) où se trouve la salle réservée. |
 | categorie | Texte | Catégorie de la ressource réservée (ex. type de salle). |
 | salle | Texte | Nom de la salle réservée. |
 
@@ -190,11 +187,11 @@ Ouvertures de session sur les postes informatiques publics des bibliothèques. U
 | usager | Texte | Identifiant anonyme (haché) de la personne qui ouvre la session. À masquer; sert à compter les personnes distinctes. |
 | courriel | Texte | Courriel haché (anonyme), si la personne est retrouvée dans la clientèle. À masquer. |
 | discipline | Texte | Discipline de la personne. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
-| bibliotheque | Texte | Bibliothèque de la discipline de la personne. Pour le lieu du poste, utiliser lieu. |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne. Pour l’endroit du poste, utiliser lieu. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
 | journee | Date | Date de l’ouverture de session. |
 | dateheure | Date et heure | Date et heure exactes de l’ouverture de session. |
-| lieu | Texte | Bibliothèque où se trouve le poste utilisé. |
+| lieu | Texte | Bibliothèque (lieu) où se trouve le poste utilisé. |
 | ordinateur | Texte | Nom du poste informatique. |
 | duree | Nombre | Durée de la session en minutes. |
 
@@ -211,7 +208,7 @@ Emprunts de documents depuis le 28 mai 2024, une ligne par emprunt. Usagers d’
 | bibliotheque | Texte | Bibliothèque de la discipline de la personne qui emprunte (pas l’endroit de l’emprunt; pour cela, voir lieu). |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
 | journee | Date | Date de l’emprunt. |
-| lieu | Texte | Bibliothèque où le document a été emprunté. Vaut Bibliothèque extérieure pour un document provenant d’une autre institution. |
+| lieu | Texte | Bibliothèque (lieu) où le document a été emprunté. Vaut Bibliothèque extérieure pour un document provenant d’une autre institution. |
 
 ## proxy
 
@@ -223,7 +220,7 @@ Utilisation du proxy d’accès aux ressources électroniques, une ligne par per
 | usager | Texte | Identifiant anonyme (haché) de la personne. Sert à compter les personnes distinctes. À masquer. |
 | courriel | Texte | Courriel haché (anonyme) de la personne. À masquer. |
 | discipline | Texte | Discipline de la personne. Vaut Inconnue si elle est dans la clientèle sans discipline. |
-| bibliotheque | Texte | Bibliothèque de la discipline de la personne (il n’y a pas de lieu d’utilisation). |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne (il n’y a pas de lieu d’utilisation du proxy). |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
 | journee | Date | Journée d’utilisation du proxy. |
 | nb\_minutes | Nombre | Minutes distinctes avec au moins une requête ce jour-là. Mesure l’étalement de l’activité, pas un temps de lecture. Quelques valeurs extrêmes (comptes automatisés). |
@@ -231,13 +228,13 @@ Utilisation du proxy d’accès aux ressources électroniques, une ligne par per
 
 ## frequentation
 
-Fréquentation et occupation des bibliothèques, par bibliothèque et par jour. Une ligne par jour et par bibliothèque. Non liée à des personnes.
+Fréquentation et occupation des bibliothèques, par lieu et par jour. Une ligne par jour et par lieu (bibliothèque physique). Non liée à des personnes.
 
 | Colonne | Type | Description |
 | --- | --- | --- |
 | journee | Date | Date du jour. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
-| bibliotheque | Texte | Bibliothèque (lieu) où les mesures ont été prises. |
+| lieu | Texte | Bibliothèque (lieu) où les mesures ont été prises. |
 | frequentation | Nombre | Nombre d’entrées dans la bibliothèque ce jour-là (compteurs d’entrées). Additionner pour un total. |
 | occupation | Nombre | Occupation de la journée en heures-personnes (relevés aux 15 minutes, somme divisée par 4, arrondie à l’entier). Additionner pour obtenir un total sur une période. |
 
