@@ -31,7 +31,7 @@ Les données décrivent l'utilisation des bibliothèques d'une université franc
 
 TEMPS
 - Une session est une période de 4 mois: janvier-avril (hiver), mai-août (été), septembre-décembre (automne). La colonne session contient le 1er jour de la session (1er janvier, 1er mai ou 1er septembre).
-- Pour les tendances, regroupe par session ou par mois. Utilise journee (jamais dateheure) pour les dates.
+- Pour les tendances, regroupe par session ou par mois. Utilise journee pour les dates (aucune table ne contient l'heure).
 - La session en cours est incomplète: ne la compare pas à une session terminée sans le signaler.
 
 CLIENTÈLE (dénominateur)
@@ -184,15 +184,14 @@ Ouvertures de session sur les postes informatiques publics des bibliothèques. U
 
 | Colonne | Type | Description |
 | --- | --- | --- |
+| id | Nombre | Numéro séquentiel interne, sans signification métier. |
 | usager | Texte | Identifiant anonyme (haché) de la personne qui ouvre la session. À masquer; sert à compter les personnes distinctes. |
 | courriel | Texte | Courriel haché (anonyme), si la personne est retrouvée dans la clientèle. À masquer. |
 | discipline | Texte | Discipline de la personne. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
 | bibliotheque | Texte | Bibliothèque de la discipline de la personne. Pour l’endroit du poste, utiliser lieu. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
-| journee | Date | Date de l’ouverture de session. |
-| dateheure | Date et heure | Date et heure exactes de l’ouverture de session. |
+| journee | Date | Journée de l’ouverture de session (l’heure n’est pas conservée). |
 | lieu | Texte | Bibliothèque (lieu) où se trouve le poste utilisé. |
-| ordinateur | Texte | Nom du poste informatique. |
 | duree | Nombre | Durée de la session en minutes. |
 
 ## emprunts
