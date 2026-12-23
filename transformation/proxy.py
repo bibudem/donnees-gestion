@@ -96,7 +96,7 @@ try:
             usager,
             courriel,
             COALESCE(discipline, 'Inconnue'),
-            bibliotheque,
+            COALESCE(bibliotheque, 'Inconnue'),
             CASE
                 WHEN EXTRACT(MONTH FROM journee) >= 9 THEN MAKE_DATE(EXTRACT(YEAR FROM journee)::INTEGER, 9, 1)
                 WHEN EXTRACT(MONTH FROM journee) >= 5 THEN MAKE_DATE(EXTRACT(YEAR FROM journee)::INTEGER, 5, 1)

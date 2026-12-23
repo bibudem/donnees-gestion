@@ -91,17 +91,19 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     """
     executer_requete(connexion, requete, logger)
 
-    # On ajoute les données de login et de discipline si on les a
+    # On ajoute les données de login, de discipline et de bibliothèque de la discipline si on les a
     requete = f"""
         UPDATE {nom_table} t
-        SET usager = c.usager, discipline = c.discipline
+        SET usager = c.usager, discipline = c.discipline, bibliotheque = c.bibliotheque
         FROM _clientele_cumul c
         WHERE sha256(concat('{prefixe}', t.email, '{suffixe}')::bytea)::varchar = c.courriel
     """
     executer_requete(connexion, requete, logger)
 
-    # Si on ne les a pas, on insère une discipline inconnue
+    # Si on ne les a pas, on insère une discipline et une bibliothèque inconnues
     requete = f"UPDATE {nom_table} SET discipline = 'Inconnue' WHERE usager IS NULL"
+    executer_requete(connexion, requete, logger)
+    requete = f"UPDATE {nom_table} SET bibliotheque = 'Inconnue' WHERE bibliotheque IS NULL"
     executer_requete(connexion, requete, logger)
 
     # On remplace les réservations des journées présentes dans les données temporaires,
@@ -115,11 +117,12 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     # On va copier les données temporaires dans la table finale
     requete = f"""
         INSERT INTO reservations
-        (usager, courriel, discipline, journee, lieu, categorie, salle)
+        (usager, courriel, discipline, bibliotheque, journee, lieu, categorie, salle)
         SELECT
             usager,
             sha256(concat('{prefixe}', email, '{suffixe}')::bytea)::varchar,
             discipline,
+            bibliotheque,
             fromDate,
             location_name,
             category_name,

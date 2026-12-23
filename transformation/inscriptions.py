@@ -50,22 +50,25 @@ try:
         DO UPDATE SET
             courriel = EXCLUDED.courriel,
             usager = NULL,
-            discipline = NULL;
+            discipline = NULL,
+            bibliotheque = NULL;
     """
     executer_requete(connexion, requete, logger)
 
-    # On ajoute l'usager et la discipline si on les a
+    # On ajoute l'usager, la discipline et la bibliothèque de la discipline si on les a
     requete = """
         UPDATE inscriptions i
-        SET usager = c.usager, discipline = c.discipline
+        SET usager = c.usager, discipline = c.discipline, bibliotheque = c.bibliotheque
         FROM _clientele_cumul c
         WHERE i.courriel = c.courriel
         AND i.usager IS NULL;
     """
     executer_requete(connexion, requete, logger)
 
-    # Si on ne les a pas, on insère une discipline inconnue
+    # Si on ne les a pas, on insère une discipline et une bibliothèque inconnues
     requete = "UPDATE inscriptions SET discipline = 'Inconnue' WHERE usager IS NULL AND discipline IS NULL"
+    executer_requete(connexion, requete, logger)
+    requete = "UPDATE inscriptions SET bibliotheque = 'Inconnue' WHERE bibliotheque IS NULL"
     executer_requete(connexion, requete, logger)
 
 finally:

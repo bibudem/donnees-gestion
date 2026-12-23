@@ -17,7 +17,7 @@ Ce dictionnaire décrit les dix tables exposées à Power BI et propose les inst
 Pour effectuer les opérations ci-dessous, si vous les avez les droits nécessaires, aller dans l'espace _Données de gestion_ de PowerBi et ouvrir le modèle sémantique _Données de gestion_.
 
 1. Copiez chaque description des tables ci-dessous dans le champ **Description** du volet Propriétés (table, puis chaque colonne). Copilot ne lit que les 200 premiers caractères: toutes les descriptions ci-dessous respectent cette limite.
-2. Dans **Préparer les données pour l’IA** (ruban Accueil, icône Copilot), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 6 100). Il faut avoir activé Q&R sur le modèle sémantique (dans le menu _Fichier_, puis _Paramètres_, section _Questions et réposes_).
+2. Dans **Préparer les données pour l’IA** (ruban Accueil, icône Copilot), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 6 200). Il faut avoir activé Q&R sur le modèle sémantique (dans le menu _Fichier_, puis _Paramètres_, section _Questions et réposes_).
 3. Dans le même dialogue, section du **schéma de données IA**, décochez les colonnes techniques: usager, courriel, codebarres, code\_programme, code\_unite, id, et les id de liaison. Masquez-les aussi dans le modèle.
 4. Testez avec une dizaine de questions réelles, puis ajustez les instructions. Copilot interprète les instructions, il ne les applique pas à la lettre.
 
@@ -43,10 +43,10 @@ CLIENTÈLE (dénominateur)
 PERSONNES ET CONFIDENTIALITÉ
 - usager identifie une personne de façon anonyme. Pour compter des personnes, utilise le nombre distinct de usager. Ne compte jamais des lignes quand on te demande des personnes.
 - N'affiche jamais usager, courriel ni codebarres. Ils ne servent qu'à compter et à relier les tables.
-- La discipline Inconnue signifie que la personne n'a pas été retrouvée dans la clientèle (par exemple du personnel ou une personne externe). Exclus Inconnue des analyses par discipline, sauf si on demande de la montrer.
+- La discipline Inconnue signifie que la personne n'a pas été retrouvée dans la clientèle (par exemple du personnel ou une personne externe). Exclus Inconnue des analyses par discipline ou par bibliothèque de la discipline, sauf si on demande de la montrer.
 
 SENS DES COLONNES « BIBLIOTHEQUE » ET « LIEU »
-- bibliotheque = toujours la bibliothèque de la discipline de la personne (pas l'endroit où elle va). Elle se trouve dans clientele, disciplines_stats, emprunts, proxy et sessions_ordinateurs.
+- bibliotheque = toujours la bibliothèque de la discipline de la personne (pas l'endroit où elle va). Elle se trouve dans toutes les tables qui ont une colonne discipline: clientele, disciplines_stats, inscriptions, reservations, emprunts, proxy et sessions_ordinateurs. Elle vaut Inconnue quand la discipline est Inconnue.
 - lieu = toujours une bibliothèque physique: où se trouve la salle réservée (reservations), où le document a été emprunté (emprunts), où se trouve le poste utilisé (sessions_ordinateurs), où les mesures ont été prises (frequentation). Il n'y a pas de lieu dans proxy.
 - Dans demandes: unite = bibliothèque ou unité qui a répondu.
 - Pour comparer les endroits, utilise la colonne lieu. Pour comparer les disciplines ou les bibliothèques des disciplines, utilise discipline ou bibliotheque.
@@ -161,6 +161,7 @@ Inscriptions aux événements. Une ligne par personne inscrite à un événement
 | usager | Texte | Identifiant anonyme (haché) de la personne, si elle est retrouvée dans la clientèle. Vide sinon. À masquer. |
 | courriel | Texte | Courriel haché (anonyme). À masquer. |
 | discipline | Texte | Discipline de la personne inscrite. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne (ne dit pas où la personne va). Vaut Inconnue si la discipline est Inconnue. |
 
 ## reservations
 
@@ -172,6 +173,7 @@ Réservations de salles dans les bibliothèques. Une ligne par réservation conf
 | usager | Texte | Identifiant anonyme (haché) de la personne, si retrouvée dans la clientèle. À masquer. |
 | courriel | Texte | Courriel haché (anonyme). À masquer. |
 | discipline | Texte | Discipline de la personne qui réserve. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne (ne dit pas où la personne va). Vaut Inconnue si la discipline est Inconnue. |
 | journee | Date | Date de la réservation. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
 | lieu | Texte | Bibliothèque (lieu) où se trouve la salle réservée. |
@@ -188,7 +190,7 @@ Ouvertures de session sur les postes informatiques publics des bibliothèques. U
 | usager | Texte | Identifiant anonyme (haché) de la personne qui ouvre la session. À masquer; sert à compter les personnes distinctes. |
 | courriel | Texte | Courriel haché (anonyme), si la personne est retrouvée dans la clientèle. À masquer. |
 | discipline | Texte | Discipline de la personne. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
-| bibliotheque | Texte | Bibliothèque de la discipline de la personne. Pour l’endroit du poste, utiliser lieu. |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne. Pour l’endroit du poste, utiliser lieu. Vaut Inconnue si la discipline est Inconnue. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
 | journee | Date | Journée de l’ouverture de session (l’heure n’est pas conservée). |
 | lieu | Texte | Bibliothèque (lieu) où se trouve le poste utilisé. |
@@ -204,7 +206,7 @@ Emprunts de documents depuis le 28 mai 2024, une ligne par emprunt. Usagers d’
 | usager | Texte | Identifiant anonyme (haché) de la personne, si retrouvée dans la clientèle. Vide sinon. À masquer. |
 | courriel | Texte | Courriel haché (anonyme). Vide si la personne n’est pas retrouvée dans la clientèle. À masquer. |
 | discipline | Texte | Discipline de la personne qui emprunte. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
-| bibliotheque | Texte | Bibliothèque de la discipline de la personne qui emprunte (pas l’endroit de l’emprunt; pour cela, voir lieu). |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne qui emprunte (pas l’endroit de l’emprunt; voir lieu). Vaut Inconnue si la discipline est Inconnue. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
 | journee | Date | Date de l’emprunt. |
 | lieu | Texte | Bibliothèque (lieu) où le document a été emprunté. Vaut Bibliothèque extérieure pour un document provenant d’une autre institution. |
@@ -219,7 +221,7 @@ Utilisation du proxy d’accès aux ressources électroniques, une ligne par per
 | usager | Texte | Identifiant anonyme (haché) de la personne. Sert à compter les personnes distinctes. À masquer. |
 | courriel | Texte | Courriel haché (anonyme) de la personne. À masquer. |
 | discipline | Texte | Discipline de la personne. Vaut Inconnue si elle est dans la clientèle sans discipline. |
-| bibliotheque | Texte | Bibliothèque de la discipline de la personne (il n’y a pas de lieu d’utilisation du proxy). |
+| bibliotheque | Texte | Bibliothèque de la discipline de la personne (pas de lieu pour le proxy). Vaut Inconnue si la discipline est Inconnue. |
 | session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
 | journee | Date | Journée d’utilisation du proxy. |
 | nb\_minutes | Nombre | Minutes distinctes avec au moins une requête ce jour-là. Mesure l’étalement de l’activité, pas un temps de lecture. Quelques valeurs extrêmes (comptes automatisés). |
