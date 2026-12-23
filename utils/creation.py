@@ -147,6 +147,7 @@ try:
                 item_name VARCHAR(255),
                 usager VARCHAR(255),
                 discipline VARCHAR(255),
+                bibliotheque VARCHAR(255),
                 CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (id)
             );
         """
@@ -162,6 +163,7 @@ try:
                 usager VARCHAR(255),
                 courriel VARCHAR(255),
                 discipline VARCHAR(255),
+                bibliotheque VARCHAR(255),
                 journee DATE,
                 session DATE,
                 lieu VARCHAR(255),
@@ -202,6 +204,7 @@ try:
                 usager VARCHAR(255),
                 courriel VARCHAR(255),
                 discipline VARCHAR(255),
+                bibliotheque VARCHAR(255),
                 evenement_id VARCHAR(50),
                 CONSTRAINT pkey_{nom_table} PRIMARY KEY (id, evenement_id)
             );

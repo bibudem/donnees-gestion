@@ -116,7 +116,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     executer_requete(connexion, requete, logger)
 
     # On va copier les données temporaires dans la table finale.
-    # Si on ne trouve pas l'usager dans la clientèle, on insère une discipline inconnue.
+    # Si on ne trouve pas l'usager dans la clientèle, on insère une discipline et une bibliothèque inconnues.
     requete = f"""
         INSERT INTO emprunts
         (usager, courriel, discipline, bibliotheque, journee, lieu)
@@ -124,7 +124,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
             c.usager,
             c.courriel,
             COALESCE(c.discipline, 'Inconnue'),
-            c.bibliotheque,
+            COALESCE(c.bibliotheque, 'Inconnue'),
             CAST(t.date AS DATE),
             t.lieu_pret
         FROM {nom_table} t

@@ -97,8 +97,10 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     """
     executer_requete(connexion, requete, logger)
 
-    # Si on ne les a pas, on insère une discipline inconnue
+    # Si on ne les a pas, on insère une discipline et une bibliothèque inconnues
     requete = "UPDATE sessions_ordinateurs SET discipline = 'Inconnue' WHERE discipline IS NULL"
+    executer_requete(connexion, requete, logger)
+    requete = "UPDATE sessions_ordinateurs SET bibliotheque = 'Inconnue' WHERE bibliotheque IS NULL"
     executer_requete(connexion, requete, logger)
 
     # On va inscrire la donnée de session depuis la date
