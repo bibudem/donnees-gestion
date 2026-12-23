@@ -279,17 +279,16 @@ try:
         # Création de la table
         requete = f"""
             CREATE TABLE {nom_table} (
+                id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY ( INCREMENT 1 START 1 MINVALUE 1 MAXVALUE 2147483647 CACHE 1 ),
                 usager VARCHAR(255),
                 courriel VARCHAR(255),
                 discipline VARCHAR(255),
                 bibliotheque VARCHAR(255), 
                 session DATE,
                 journee DATE,
-                dateheure TIMESTAMP,
                 lieu VARCHAR(255),
-                ordinateur VARCHAR(255),
                 duree INTEGER,
-                CONSTRAINT pkey_{nom_table} PRIMARY KEY (usager, ordinateur, dateheure)
+                CONSTRAINT pkey_{nom_table} PRIMARY KEY (id)
             );
         """
         executer_requete(connexion, requete, logger)

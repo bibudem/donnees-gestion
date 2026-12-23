@@ -56,27 +56,24 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
             envoyer_courriel("Entrepôt de données - Nouveaux lieux pour les ordinateurs publics", intro + res, logger)
             sys.exit(1)
 
+    # On ne garde que la journée (pas l'heure). Les journées présentes dans le chargement sont remplacées au complet:
+    # on peut donc relancer un chargement sans créer de doublons.
+    requete = """
+        DELETE FROM sessions_ordinateurs
+        WHERE journee IN (SELECT DISTINCT Date(Ouverture_session) FROM _tmp_sessions_ordinateurs)
+    """
+    executer_requete(connexion, requete, logger)
+
     # On va copier les données temporaires dans la table finale
     requete = f"""
         INSERT INTO sessions_ordinateurs
-        (usager, journee, dateheure, lieu, ordinateur, duree)
+        (usager, journee, lieu, duree)
         SELECT
             sha256(concat('{prefixe}', utilisateur_login, '{suffixe}')::bytea)::varchar,
             Date(Ouverture_session),
-            Ouverture_session,
             Lieu,
-            Station,
             Duree
         FROM _tmp_sessions_ordinateurs
-        ON CONFLICT (usager, ordinateur, dateheure)
-        DO UPDATE SET
-            journee = EXCLUDED.journee,
-            lieu = EXCLUDED.lieu,
-            duree = EXCLUDED.duree,
-            session = NULL,
-            courriel = NULL,
-            discipline = NULL,
-            bibliotheque = NULL
     """
     executer_requete(connexion, requete, logger)
 
