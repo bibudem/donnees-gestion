@@ -87,31 +87,33 @@ FROM proxy, p
 WHERE usager IS NOT NULL AND journee BETWEEN p.debut AND p.fin
 GROUP BY usager, session;
 
--- 4. Quantité des activités qui se font dans une bibliothèque, par personne, session et bibliothèque utilisée
---    (emprunts: lieu de l'emprunt; réservations: bibliothèque de la salle; ordinateurs: bibliothèque du poste)
-CREATE OR REPLACE VIEW tdb_quantites_lieu AS
+-- 4. Quantité des activités qui se font dans une bibliothèque physique (un lieu), par personne, session et lieu
+--    (emprunts: lieu de l'emprunt; réservations: lieu de la salle; ordinateurs: lieu du poste)
+--    La colonne s'appelle lieu: la vue est supprimée d'abord, parce qu'une vue ne peut pas changer le nom de ses colonnes.
+DROP VIEW IF EXISTS tdb_quantites_lieu;
+CREATE VIEW tdb_quantites_lieu AS
 WITH p AS (SELECT * FROM tdb_parametres)
-SELECT usager, session, COALESCE(lieu, 'Inconnue') AS bibliotheque_utilisee,
+SELECT usager, session, COALESCE(lieu, 'Inconnue') AS lieu,
        'emprunts'::varchar AS activite, count(DISTINCT journee)::numeric AS quantite
 FROM emprunts, p
 WHERE usager IS NOT NULL AND journee BETWEEN p.debut AND p.fin
 GROUP BY usager, session, COALESCE(lieu, 'Inconnue')
 UNION ALL
-SELECT usager, session, COALESCE(bibliotheque, 'Inconnue'), 'reservations'::varchar, count(DISTINCT journee)::numeric
+SELECT usager, session, COALESCE(lieu, 'Inconnue'), 'reservations'::varchar, count(DISTINCT journee)::numeric
 FROM reservations, p
 WHERE usager IS NOT NULL AND journee BETWEEN p.debut AND p.fin
-GROUP BY usager, session, COALESCE(bibliotheque, 'Inconnue')
+GROUP BY usager, session, COALESCE(lieu, 'Inconnue')
 UNION ALL
-SELECT usager, session, bibliotheque_utilisee, 'ordinateurs'::varchar, sum(heures)
+SELECT usager, session, lieu, 'ordinateurs'::varchar, sum(heures)
 FROM (
-  -- le plafond de 8 h par jour s'applique ici par bibliothèque
-  SELECT usager, session, journee, COALESCE(lieu, 'Inconnue') AS bibliotheque_utilisee,
+  -- le plafond de 8 h par jour s'applique ici par lieu
+  SELECT usager, session, journee, COALESCE(lieu, 'Inconnue') AS lieu,
          LEAST(sum(duree), 480) / 60.0 AS heures
   FROM sessions_ordinateurs, p
   WHERE usager IS NOT NULL AND duree IS NOT NULL AND journee BETWEEN p.debut AND p.fin
   GROUP BY usager, session, journee, COALESCE(lieu, 'Inconnue')
 ) o
-GROUP BY usager, session, bibliotheque_utilisee;
+GROUP BY usager, session, lieu;
 
 
 -- 5. Première et dernière journée de données de chaque activité (dans la période)
@@ -163,24 +165,24 @@ GROUP BY c.session, c.discipline, c.fonction, c.niveau, COALESCE(m.motif, 0)
 ORDER BY c.session, c.discipline, c.fonction, c.niveau, motif;
 
 
--- 2. tdb_bibliotheques.csv: activités en bibliothèque, par groupe, bibliothèque utilisée et motif
+-- 2. tdb_lieux.csv: activités qui ont un lieu (une bibliothèque physique), par groupe, lieu et motif
 --    (mêmes codes binaires; le motif ne contient que emprunts 1, réservations 4, ordinateurs 8).
 --    La population du groupe se trouve dans tdb_profils.csv (somme de nb_personnes).
 WITH m AS MATERIALIZED (
-  SELECT usager, session, bibliotheque_utilisee,
+  SELECT usager, session, lieu,
          sum(CASE activite WHEN 'emprunts' THEN 1 WHEN 'reservations' THEN 4 WHEN 'ordinateurs' THEN 8 END) AS motif,
          sum(quantite) FILTER (WHERE activite = 'emprunts') AS emprunts,
          sum(quantite) FILTER (WHERE activite = 'reservations') AS reservations,
          sum(quantite) FILTER (WHERE activite = 'ordinateurs') AS ordinateurs
   FROM tdb_quantites_lieu
-  GROUP BY usager, session, bibliotheque_utilisee
+  GROUP BY usager, session, lieu
 ),
 c AS MATERIALIZED (
   SELECT c.* FROM tdb_clientele c
   JOIN tdb_groupes g ON g.session = c.session AND g.discipline = c.discipline AND g.fonction = c.fonction AND g.niveau = c.niveau
 )
 SELECT c.session, c.discipline, c.fonction, c.niveau,
-       m.bibliotheque_utilisee,
+       m.lieu,
        m.motif::int AS motif,
        count(*) AS nb_personnes,
        COALESCE(sum(m.emprunts), 0) AS q_emprunts,
@@ -188,19 +190,19 @@ SELECT c.session, c.discipline, c.fonction, c.niveau,
        round(COALESCE(sum(m.ordinateurs), 0), 2) AS q_ordinateurs
 FROM c
 JOIN m ON m.usager = c.usager AND m.session = c.session
-GROUP BY c.session, c.discipline, c.fonction, c.niveau, m.bibliotheque_utilisee, m.motif
-ORDER BY c.session, c.discipline, c.fonction, c.niveau, m.bibliotheque_utilisee, motif;
+GROUP BY c.session, c.discipline, c.fonction, c.niveau, m.lieu, m.motif
+ORDER BY c.session, c.discipline, c.fonction, c.niveau, m.lieu, motif;
 
 
 -- 3. tdb_activites.csv: les activités, leur code binaire, leur unité et les dates couvertes par les données
-SELECT a.activite, a.code, a.libelle, a.unite, a.en_bibliotheque, b.premiere_journee, b.derniere_journee
+SELECT a.activite, a.code, a.libelle, a.unite, a.avec_lieu, b.premiere_journee, b.derniere_journee
 FROM (VALUES
   ('emprunts',     1, 'Emprunts',        'jours avec emprunt',      true),
   ('inscriptions', 2, 'Inscriptions',    'inscriptions',            false),
   ('reservations', 4, 'Réservations',    'jours avec réservation',  true),
   ('ordinateurs',  8, 'Ordinateurs',     'heures',                  true),
   ('proxy',       16, 'Proxy',           'jours avec utilisation',  false)
-) a(activite, code, libelle, unite, en_bibliotheque)
+) a(activite, code, libelle, unite, avec_lieu)
 JOIN (SELECT activite, premiere AS premiere_journee, derniere AS derniere_journee FROM tdb_bornes
 ) b ON b.activite = a.activite
 ORDER BY a.code;

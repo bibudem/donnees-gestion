@@ -28,10 +28,10 @@ colonne_date_entree = "Date/heure de l'évènement"
 colonnes = [
     ("cb_document", "cb_document"),
     ("Cote du document", "cote"),
-    ("bibliotheque_pret", "bibliotheque_pret"),
+    ("bibliotheque_pret", "lieu_pret"),
     ("cb_usager", "cb_usager"),
     (colonne_date_entree, "date"),
-    ("bibliotheque_document", "bibliotheque_document"),
+    ("bibliotheque_document", "lieu_document"),
     ("institution_doc", "institution_doc"),
     ("institution_usager", "institution_usager"),
 ]

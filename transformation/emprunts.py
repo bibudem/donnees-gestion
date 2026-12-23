@@ -37,7 +37,7 @@ try:
     # On vérifie si certaines dates ne correspondent pas au format aaaa-mm-jj HH:MM:SS
     # (malgré le script d'extraction); on prévient par courriel et on ignore ces lignes
     requete = f"""
-        SELECT cb_document, bibliotheque_pret, date
+        SELECT cb_document, lieu_pret, date
         FROM {nom_table}
         WHERE date IS NOT NULL AND date <> '' AND NOT (date ~ '^\\d{{4}}-\\d{{2}}-\\d{{2}} \\d{{2}}:\\d{{2}}:\\d{{2}}$')
     """
@@ -72,14 +72,14 @@ Vous devez vérifier les données ci-dessous.
     # on remplace le lieu d'emprunt par un seul terme
     requete = f"""
         UPDATE {nom_table}
-        SET bibliotheque_pret = 'Bibliothèque extérieure'
+        SET lieu_pret = 'Bibliothèque extérieure'
         WHERE COALESCE(institution_doc, '') <> ''
         AND institution_doc NOT LIKE '%Université de Montréal%'
     """
     executer_requete(connexion, requete, logger)
 
-    # On vérifie si on a les bons noms de bibliothèque
-    requete = f"SELECT t.bibliotheque_pret FROM {nom_table} t WHERE t.bibliotheque_pret NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Emprunts') GROUP BY t.bibliotheque_pret"
+    # On vérifie si on a les bons noms de lieu
+    requete = f"SELECT t.lieu_pret FROM {nom_table} t WHERE t.lieu_pret NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Emprunts') GROUP BY t.lieu_pret"
     with connexion.cursor() as cursor:
         executer_requete_select(cursor, requete, logger)
         resultats = cursor.fetchall()
@@ -88,21 +88,21 @@ Vous devez vérifier les données ci-dessous.
             noms_colonnes = [desc[0] for desc in cursor.description]
             res = cursor2csv(resultats, noms_colonnes)
             intro = """
-La vérification des bibliothèques d'emprunt de documents a identifié de nouvelles bibliothèques non prises en charge.
+La vérification des lieux d'emprunt de documents a identifié de nouveaux lieux non pris en charge.
 
 Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
 
 
 """
-            envoyer_courriel("Entrepôt de données - Nouvelles bibliothèques pour les emprunts", intro + res, logger)
+            envoyer_courriel("Entrepôt de données - Nouveaux lieux pour les emprunts", intro + res, logger)
             sys.exit(1)
 
-    # On corrige les noms de bibliothèque
+    # On corrige les noms de lieu
     requete = f"""
         UPDATE {nom_table} t
-        SET bibliotheque_pret = s.accepter
+        SET lieu_pret = s.accepter
         FROM _synonymes s
-        WHERE t.bibliotheque_pret = s.rejeter
+        WHERE t.lieu_pret = s.rejeter
         AND s.domaine = 'Emprunts'
     """
     executer_requete(connexion, requete, logger)
@@ -126,7 +126,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
             COALESCE(c.discipline, 'Inconnue'),
             c.bibliotheque,
             CAST(t.date AS DATE),
-            t.bibliotheque_pret
+            t.lieu_pret
         FROM {nom_table} t
         LEFT JOIN _clientele_cumul c ON c.codebarres = sha256(concat('{prefixe}', t.cb_usager, '{suffixe}')::bytea)::varchar
     """

@@ -62,7 +62,7 @@ Vous devez vérifier la table _verif_statuts_reservations pour ajouter les noms 
             envoyer_courriel("Entrepôt de données - Nouveaux statuts de réservation", intro + res, logger)
             sys.exit(1)
 
-    # On vérifie si on a les bons noms de bibliothèque
+    # On vérifie si on a les bons noms de lieu
     requete = f"SELECT t.location_name FROM {nom_table} t WHERE t.location_name NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Réservations') GROUP BY t.location_name"
     with connexion.cursor() as cursor:
         executer_requete_select(cursor, requete, logger)
@@ -72,16 +72,16 @@ Vous devez vérifier la table _verif_statuts_reservations pour ajouter les noms 
             noms_colonnes = [desc[0] for desc in cursor.description]
             res = cursor2csv(resultats, noms_colonnes)
             intro = """
-La vérification des bibliothèques de réservation de salles a identifié de nouvelles bibliothèques non prises en charge.
+La vérification des lieux de réservation de salles a identifié de nouveaux lieux non pris en charge.
 
 Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
 
 
 """
-            envoyer_courriel("Entrepôt de données - Nouvelles bibliothèques pour la réservation", intro + res, logger)
+            envoyer_courriel("Entrepôt de données - Nouveaux lieux pour la réservation", intro + res, logger)
             sys.exit(1)
 
-    # On corrige les noms de bibliothèque
+    # On corrige les noms de lieu
     requete = f"""
         UPDATE {nom_table} t
         SET location_name = s.accepter
@@ -115,7 +115,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     # On va copier les données temporaires dans la table finale
     requete = f"""
         INSERT INTO reservations
-        (usager, courriel, discipline, journee, bibliotheque, categorie, salle)
+        (usager, courriel, discipline, journee, lieu, categorie, salle)
         SELECT
             usager,
             sha256(concat('{prefixe}', email, '{suffixe}')::bytea)::varchar,

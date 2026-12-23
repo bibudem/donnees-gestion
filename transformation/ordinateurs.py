@@ -33,12 +33,12 @@ try:
     # Travail sur la table temporaire des réservations
     logger.info(f"Début de la transformation des données de sessions sur les ordinateurs publics")
 
-    # On supprime le secteur de Tests
-    requete = "DELETE FROM _tmp_sessions_ordinateurs WHERE Secteur LIKE '%Tests%'"
+    # On supprime le lieu de Tests
+    requete = "DELETE FROM _tmp_sessions_ordinateurs WHERE Lieu LIKE '%Tests%'"
     executer_requete(connexion, requete, logger)
 
-    # On vérifie si on a les bons noms de bibliothèque
-    requete = "SELECT t.Secteur FROM _tmp_sessions_ordinateurs t WHERE t.Secteur NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Ordinateurs') GROUP BY t.Secteur"
+    # On vérifie si on a les bons noms de lieu
+    requete = "SELECT t.Lieu FROM _tmp_sessions_ordinateurs t WHERE t.Lieu NOT IN (SELECT s.rejeter FROM _synonymes s WHERE s.domaine = 'Ordinateurs') GROUP BY t.Lieu"
     with connexion.cursor() as cursor:
         executer_requete_select(cursor, requete, logger)
         resultats = cursor.fetchall()
@@ -47,13 +47,13 @@ try:
             noms_colonnes = [desc[0] for desc in cursor.description]
             res = cursor2csv(resultats, noms_colonnes)
             intro = """
-La vérification des bibliothèques d'utilisation des postes publics a identifié de nouvelles bibliothèques non prises en charge.
+La vérification des lieux d'utilisation des postes publics a identifié de nouveaux lieux non pris en charge.
 
 Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
 
 
 """
-            envoyer_courriel("Entrepôt de données - Nouvelles bibliothèques pour les ordinateurs publics", intro + res, logger)
+            envoyer_courriel("Entrepôt de données - Nouveaux lieux pour les ordinateurs publics", intro + res, logger)
             sys.exit(1)
 
     # On va copier les données temporaires dans la table finale
@@ -64,7 +64,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
             sha256(concat('{prefixe}', utilisateur_login, '{suffixe}')::bytea)::varchar,
             Date(Ouverture_session),
             Ouverture_session,
-            Secteur,
+            Lieu,
             Station,
             Duree
         FROM _tmp_sessions_ordinateurs
@@ -80,7 +80,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     """
     executer_requete(connexion, requete, logger)
 
-    # On corrige les noms de bibliothèque
+    # On corrige les noms de lieu
     requete = """
         UPDATE sessions_ordinateurs t
         SET lieu = s.accepter
@@ -90,7 +90,7 @@ Vous devez vérifier la table _synonymes pour ajouter les noms ci-dessous.
     """
     executer_requete(connexion, requete, logger)
 
-    # On ajoute les données de courriel, discipline et biblitoheque si on les a
+    # On ajoute les données de courriel, discipline et bibliothèque si on les a
     requete = f"""
         UPDATE sessions_ordinateurs t
         SET courriel = c.courriel, discipline = c.discipline, bibliotheque = c.bibliotheque
