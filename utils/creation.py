@@ -79,8 +79,8 @@ try:
         # Création de la table
         requete = f"""
             CREATE TABLE {nom_table} (
-                bibliotheque VARCHAR(100),
-                secteur VARCHAR(100),
+                bibliotheque VARCHAR(255),
+                secteur VARCHAR(255),
                 CONSTRAINT pkey_{nom_table} PRIMARY KEY (bibliotheque)
             );
         """
@@ -173,6 +173,8 @@ try:
             );
         """
         executer_requete(connexion, requete, logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_usager ON {nom_table} (usager)", logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_journee ON {nom_table} (journee)", logger)
 
     # Les inscriptions
     if (domaines.getboolean('domaines', 'inscriptions')):
@@ -206,10 +208,14 @@ try:
                 discipline VARCHAR(255),
                 bibliotheque VARCHAR(255),
                 evenement_id VARCHAR(50),
+                session DATE,
+                journee DATE,
                 CONSTRAINT pkey_{nom_table} PRIMARY KEY (id, evenement_id)
             );
         """
         executer_requete(connexion, requete, logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_usager ON {nom_table} (usager)", logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_journee ON {nom_table} (journee)", logger)
 
     # Les évènements
     if (domaines.getboolean('domaines', 'evenements')):
@@ -265,7 +271,7 @@ try:
         requete = f"""
             CREATE TABLE {tmp_prefixe}{nom_table} (
                 ID INTEGER,
-                Lieu VARCHAR(100),
+                Lieu VARCHAR(255),
                 Station VARCHAR(100),
                 Utilisateur_Login VARCHAR(255),
                 Ouverture_session TIMESTAMP,
@@ -295,6 +301,8 @@ try:
             );
         """
         executer_requete(connexion, requete, logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_usager ON {nom_table} (usager)", logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_journee ON {nom_table} (journee)", logger)
 
     # La fréquentation
     if (domaines.getboolean('domaines', 'frequentation')):
@@ -308,7 +316,7 @@ try:
         requete = f"""
             CREATE TABLE {tmp_prefixe}{nom_table} (
                 Enregistrement INTEGER,
-                Lieu VARCHAR(100),
+                Lieu VARCHAR(255),
                 Date TIMESTAMP,
                 Entrees INTEGER,
                 CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (enregistrement)
@@ -324,7 +332,7 @@ try:
             CREATE TABLE {nom_table} (
                 journee DATE,
                 session DATE,
-                lieu VARCHAR(100),
+                lieu VARCHAR(255),
                 frequentation INTEGER,
                 occupation INTEGER,
                 CONSTRAINT pkey_{nom_table} PRIMARY KEY (journee, lieu)
@@ -340,7 +348,7 @@ try:
         requete = f"""
             CREATE TABLE {tmp_prefixe}{nom_table} (
                 Enregistrement INTEGER,
-                Lieu VARCHAR(100),
+                Lieu VARCHAR(255),
                 Date TIMESTAMP,
                 Occupation INTEGER,
                 CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (enregistrement)
@@ -449,12 +457,12 @@ try:
                 codeCycle VARCHAR(10),
                 codeProgramme VARCHAR(10),
                 programme VARCHAR(255),
-                courriel VARCHAR(100),
-                login VARCHAR(100),
-                niveau VARCHAR(50),
+                courriel VARCHAR(255),
+                login VARCHAR(255),
+                niveau VARCHAR(255),
                 journee DATE,
                 discipline VARCHAR(255),
-                bibliotheque VARCHAR(100),
+                bibliotheque VARCHAR(255),
                 clientele BOOLEAN,
                 CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (login)
             );
@@ -476,11 +484,11 @@ try:
                 CodeBarres VARCHAR(50),
                 Fonction VARCHAR(255),
                 nfonction VARCHAR(255),
-                Login VARCHAR(100),
-                niveau VARCHAR(50),
+                Login VARCHAR(255),
+                niveau VARCHAR(255),
                 journee DATE,
                 discipline VARCHAR(255),
-                bibliotheque VARCHAR(100),
+                bibliotheque VARCHAR(255),
                 clientele BOOLEAN,
                 CONSTRAINT pkey_{tmp_prefixe}{nom_table} PRIMARY KEY (id)
             );
@@ -498,20 +506,22 @@ try:
                 usager VARCHAR(255),
                 courriel VARCHAR(255),
                 codebarres VARCHAR(255),
-                fonction VARCHAR(50),
-                niveau VARCHAR(50),
+                fonction VARCHAR(255),
+                niveau VARCHAR(255),
                 session DATE,
                 code_programme VARCHAR(10),
                 programme VARCHAR(255),
                 code_unite VARCHAR(10),
                 unite VARCHAR(255),
                 discipline VARCHAR(255),
-                bibliotheque VARCHAR(100),
+                bibliotheque VARCHAR(255),
                 clientele BOOLEAN,
                 CONSTRAINT pkey_{nom_table} PRIMARY KEY (journee, usager)
             );
         """
         executer_requete(connexion, requete, logger)
+        for colonne in ("usager", "courriel", "codebarres"):
+            executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_{colonne} ON {nom_table} ({colonne})", logger)
 
         # La table de clientèle visible dans PowerBI
         nom_table = "clientele"
@@ -524,41 +534,21 @@ try:
                 usager VARCHAR(255),
                 courriel VARCHAR(255),
                 codebarres VARCHAR(255),
-                fonction VARCHAR(50),
-                niveau VARCHAR(50),
+                fonction VARCHAR(255),
+                niveau VARCHAR(255),
                 session DATE,
                 code_programme VARCHAR(10),
                 programme VARCHAR(255),
                 code_unite VARCHAR(10),
                 unite VARCHAR(255),
                 discipline VARCHAR(255),
-                bibliotheque VARCHAR(100),
+                bibliotheque VARCHAR(255),
                 CONSTRAINT pkey_{nom_table} PRIMARY KEY (journee, usager)
             );
         """
         executer_requete(connexion, requete, logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_usager ON {nom_table} (usager)", logger)
 
-
-    # Création de la table statistiques de la clientèle
-    if (domaines.getboolean('domaines', 'usagers_stats')):
-        logger.info("Début de la création de la table des statistiques des usagers")
-
-        nom_table = "disciplines_stats"
-        executer_requete(connexion, "DROP TABLE IF EXISTS " + nom_table, logger)
-
-        requete = f"""
-            CREATE TABLE {nom_table}  (
-            discipline VARCHAR(255),
-            bibliotheque VARCHAR(255),
-            secteur VARCHAR(255),
-            fonction VARCHAR(255),
-            niveau VARCHAR(255),
-            session DATE,
-            nb_personnes NUMERIC,
-            CONSTRAINT pkey_disciplines_stats PRIMARY KEY (discipline, fonction, niveau, session)
-            );
-        """
-        executer_requete(connexion, requete, logger)
 
     # Les emprunts de documents
     if (domaines.getboolean('domaines', 'emprunts')):
@@ -602,6 +592,8 @@ try:
             );
         """
         executer_requete(connexion, requete, logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_usager ON {nom_table} (usager)", logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_journee ON {nom_table} (journee)", logger)
 
 
     # Les utilisations du proxy
@@ -642,6 +634,7 @@ try:
             );
         """
         executer_requete(connexion, requete, logger)
+        executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_usager ON {nom_table} (usager)", logger)
         executer_requete(connexion, f"CREATE INDEX idx_{nom_table}_journee ON {nom_table} (journee)", logger)
 
     
