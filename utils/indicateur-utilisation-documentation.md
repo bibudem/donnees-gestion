@@ -91,7 +91,7 @@ Autres angles, avec les mêmes vues:
 
 - Garder le modèle granulaire et exposer la vue `activites_jour` (ou une version agrégée).
 - Mettre les poids dans une petite table «Poids» saisie dans Power BI, ou dans un paramètre «What if» par service, pour pouvoir les changer en direct.
-- Dénominateur des ratios par discipline: `nb_personnes` de `disciplines_stats`.
+- Dénominateur des ratios par discipline: le nombre de `usager` distincts de `clientele` pour la session (la table `disciplines_stats` a été retirée).
 - Mesures utiles: points totaux, points par personne (points divisés par `nb_personnes`), pénétration (personnes distinctes divisées par `nb_personnes`), diversité.
 - Les mesures DAX ne sont pas écrites: à préparer si nécessaire.
 

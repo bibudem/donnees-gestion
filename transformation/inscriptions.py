@@ -51,7 +51,20 @@ try:
             courriel = EXCLUDED.courriel,
             usager = NULL,
             discipline = NULL,
-            bibliotheque = NULL;
+            bibliotheque = NULL,
+            session = NULL,
+            journee = NULL;
+    """
+    executer_requete(connexion, requete, logger)
+
+    # La journée et la session d'une inscription sont celles de l'événement
+    # (la transformation des événements a déjà calculé la session)
+    requete = """
+        UPDATE inscriptions i
+        SET journee = e.journee, session = e.session
+        FROM evenements e
+        WHERE i.evenement_id = e.id
+        AND i.journee IS NULL;
     """
     executer_requete(connexion, requete, logger)
 

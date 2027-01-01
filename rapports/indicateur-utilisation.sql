@@ -8,16 +8,14 @@
 --  * Les emprunts sont inclus: s'il n'y en a pas (table vide), ils ne changent rien. Mettre leur poids à 0 pour comparer des sessions avec et sans données d'emprunts.
 
 -- 1. Les poids (modifiables en tout temps). unite = ce que le poids multiplie.
-CREATE TABLE poids_services (service varchar PRIMARY KEY, points numeric NOT NULL, unite varchar);
+CREATE TABLE IF NOT EXISTS poids_services (service varchar PRIMARY KEY, points numeric NOT NULL, unite varchar);
+--    Les poids existants ne sont jamais écrasés: pour en changer un, faire UPDATE poids_services SET points = ... WHERE service = '...'.
 INSERT INTO poids_services VALUES
   ('ordinateurs',  1, 'par heure d''ordinateur (plafonnée à 8 h par jour)'),
   ('reservations', 10, 'par jour avec au moins une réservation de salle'),
-  ('evenements',  50, 'par inscription à un événement'),
-  ('emprunts',     2, 'par jour avec au moins un emprunt');
-UPDATE poids_services SET points = 1  WHERE service = 'ordinateurs';
-UPDATE poids_services SET points = 10 WHERE service = 'reservations';
-UPDATE poids_services SET points = 100 WHERE service = 'evenements';
-UPDATE poids_services SET points = 5  WHERE service = 'emprunts';
+  ('evenements',  100, 'par inscription à un événement'),
+  ('emprunts',     5, 'par jour avec au moins un emprunt')
+ON CONFLICT (service) DO NOTHING;
 
 -- 2. Les activités par personne, par jour et par service, avec la quantité à multiplier par le poids
 --    La table emprunts doit exister (elle peut être vide).

@@ -1,6 +1,6 @@
 # Dictionnaire de données de l’entrepôt de données de gestion des bibliothèques de l'UdeM
 
-Mis à jour le 22 décembre 2026.
+Mis à jour le 1er janvier 2027.
 
 L'entrepôt de données de gestion est une base de données PostgreSQL qui accumule des données issues de l'utilisation de certains systèmes des bibliothèques de l'UdeM. Il contient ainsi des traces des activités des usagers.
 
@@ -10,14 +10,14 @@ L'objectif principal de l'entrepôt est de pouvoir croiser des données entre le
 
 La base de données est faite de manière à ce qu'une partie de ces données soient exposées sous la forme d'un modèle sémantique dans PowerBi, afin de les visualiser de différentes façons.
 
-Ce dictionnaire décrit les dix tables exposées à Power BI et propose les instructions à donner à Copilot. Copilot lit les 200 premiers caractères d’une description et accepte jusqu’à 10 000 caractères d’instructions: tout ce qui suit respecte ces limites.
+Ce dictionnaire décrit les neuf tables exposées à Power BI et propose les instructions à donner à Copilot. Copilot lit les 200 premiers caractères d’une description et accepte jusqu’à 10 000 caractères d’instructions: tout ce qui suit respecte ces limites.
 
 ## Mise en place dans Power BI
 
 Pour effectuer les opérations ci-dessous, si vous les avez les droits nécessaires, aller dans l'espace _Données de gestion_ de PowerBi et ouvrir le modèle sémantique _Données de gestion_.
 
 1. Copiez chaque description des tables ci-dessous dans le champ **Description** du volet Propriétés (table, puis chaque colonne). Copilot ne lit que les 200 premiers caractères: toutes les descriptions ci-dessous respectent cette limite.
-2. Dans **Préparer les données pour l’IA** (ruban Accueil, icône Copilot), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 6 200). Il faut avoir activé Q&R sur le modèle sémantique (dans le menu _Fichier_, puis _Paramètres_, section _Questions et réposes_).
+2. Dans **Préparer les données pour l’IA** (ruban Accueil, icône Copilot), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 6 400). Il faut avoir activé Q&R sur le modèle sémantique (dans le menu _Fichier_, puis _Paramètres_, section _Questions et réposes_).
 3. Dans le même dialogue, section du **schéma de données IA**, décochez les colonnes techniques: usager, courriel, codebarres, code\_programme, code\_unite, id, et les id de liaison. Masquez-les aussi dans le modèle.
 4. Testez avec une dizaine de questions réelles, puis ajustez les instructions. Copilot interprète les instructions, il ne les applique pas à la lettre.
 
@@ -36,17 +36,17 @@ TEMPS
 
 CLIENTÈLE (dénominateur)
 - La table clientele est une photo par session (un seul instantané par session). Elle ne contient que les étudiants, les professeurs et les chargés de cours. Le personnel de soutien n'en fait pas partie. Elle permet de connaître le nombre d'usagers potentiels pour chaque session.
-- disciplines_stats contient les mêmes personnes déjà comptées par discipline, fonction, niveau et session (colonne nb_personnes). N'additionne jamais clientele et disciplines_stats ensemble: c'est la même population. Pour un total de personnes, fais la somme de nb_personnes.
-- Pour un taux d'utilisation (par discipline, fonction ou niveau), divise le nombre de personnes distinctes (usager) ayant fait l'activité par nb_personnes de la même session, même discipline et même fonction.
+- Pour connaître la population d'un groupe (discipline, fonction, niveau), compte les usager distincts de la table clientele pour la session voulue. Ne cumule jamais plusieurs sessions de clientele: chaque session est un instantané de la même population.
+- Pour un taux d'utilisation (par discipline, fonction ou niveau), divise le nombre de personnes distinctes (usager) ayant fait l'activité par le nombre de usager distincts de clientele pour la même session, la même discipline et la même fonction.
 - Dans toutes les tables, session est une date (1er jour de la session): elle relie les tables entre elles.
 
 PERSONNES ET CONFIDENTIALITÉ
 - usager identifie une personne de façon anonyme. Pour compter des personnes, utilise le nombre distinct de usager. Ne compte jamais des lignes quand on te demande des personnes.
 - N'affiche jamais usager, courriel ni codebarres. Ils ne servent qu'à compter et à relier les tables.
-- La discipline Inconnue signifie que la personne n'a pas été retrouvée dans la clientèle (par exemple du personnel ou une personne externe). Exclus Inconnue des analyses par discipline ou par bibliothèque de la discipline, sauf si on demande de la montrer.
+- La discipline Inconnue signifie que la personne n'a pas été retrouvée dans la clientèle (par exemple du personnel ou une personne externe). Exclus Inconnue des analyses par discipline ou par bibliothèque de la discipline, sauf si on demande de la montrer. La discipline Indéterminé est différente: la personne est connue, mais son programme ne peut pas être rattaché à une discipline (échanges, études libres, etc.). Garde-la dans les analyses et nomme-la telle quelle.
 
 SENS DES COLONNES « BIBLIOTHEQUE » ET « LIEU »
-- bibliotheque = toujours la bibliothèque de la discipline de la personne (pas l'endroit où elle va). Elle se trouve dans toutes les tables qui ont une colonne discipline: clientele, disciplines_stats, inscriptions, reservations, emprunts, proxy et sessions_ordinateurs. Elle vaut Inconnue quand la discipline est Inconnue.
+- bibliotheque = toujours la bibliothèque de la discipline de la personne (pas l'endroit où elle va). Elle se trouve dans toutes les tables qui ont une colonne discipline: clientele, inscriptions, reservations, emprunts, proxy et sessions_ordinateurs. Elle vaut Inconnue quand la discipline est Inconnue.
 - lieu = toujours une bibliothèque physique: où se trouve la salle réservée (reservations), où le document a été emprunté (emprunts), où se trouve le poste utilisé (sessions_ordinateurs), où les mesures ont été prises (frequentation). Il n'y a pas de lieu dans proxy.
 - Dans demandes: unite = bibliothèque ou unité qui a répondu.
 - Pour comparer les endroits, utilise la colonne lieu. Pour comparer les disciplines ou les bibliothèques des disciplines, utilise discipline ou bibliotheque.
@@ -100,20 +100,6 @@ Clientèle potentielle: une photo par session (1er instantané de mars, juin ou 
 | discipline | Texte | Discipline de rattachement de la personne (via le programme ou l’unité). Sert aux comparaisons entre disciplines. |
 | bibliotheque | Texte | Bibliothèque de la discipline de la personne (ex. Droit, Santé). Ne dit pas où la personne étudie. |
 
-## disciplines\_stats
-
-Nombre de personnes de la clientèle par discipline, fonction, niveau et session. Version déjà agrégée de la table clientele: ne pas additionner avec clientele (doublon).
-
-| Colonne | Type | Description |
-| --- | --- | --- |
-| discipline | Texte | Discipline de rattachement. |
-| bibliotheque | Texte | Bibliothèque qui dessert la discipline. |
-| secteur | Texte | Secteur administratif qui regroupe la bibliothèque (Sociétés et création, Santé Sciences, Lettres et sciences humaines). |
-| fonction | Texte | Étudiant, Professeur ou Chargé de cours. |
-| niveau | Texte | Niveau d’études (1er, 2e, 3e cycle, Certificat, etc.) ou Professeur / Chargé de cours. |
-| session | Date | Session: 1er janvier, 1er mai ou 1er septembre de l’année. |
-| nb\_personnes | Nombre | Nombre de personnes de la clientèle pour cette combinaison. Additionner (somme) pour obtenir un total. |
-
 ## demandes
 
 Demandes de service au public, de trois sources fusionnées: référence, soutien à la recherche (depuis mai 2025) et clavardage. Une ligne par demande ou par clavardage.
@@ -162,6 +148,8 @@ Inscriptions aux événements. Une ligne par personne inscrite à un événement
 | courriel | Texte | Courriel haché (anonyme). À masquer. |
 | discipline | Texte | Discipline de la personne inscrite. Vaut Inconnue si elle n’est pas retrouvée dans la clientèle. |
 | bibliotheque | Texte | Bibliothèque de la discipline de la personne (ne dit pas où la personne va). Vaut Inconnue si la discipline est Inconnue. |
+| journee | Date | Date de l’événement (jour seulement). Permet de filtrer les inscriptions par période sans passer par evenements. |
+| session | Date | Session de l’événement: 1er janvier, 1er mai ou 1er septembre de l’année. |
 
 ## reservations
 
@@ -249,12 +237,6 @@ Ces objets servent aux analyses SQL de l’indicateur d’utilisation (points d�
 | activites\_jour | Vue | Activités par personne, par jour et par service. Une ligne par personne: ne jamais exposer. |
 | points\_usagers | Vue | Points par personne et par session. Une ligne par personne: ne jamais exposer. |
 | population\_points | Vue | Points de chaque personne de la clientèle, avec 0 pour les personnes sans activité. Une ligne par personne: ne jamais exposer. |
-
-## À confirmer
-
-- **Valeurs listées**: les listes (types d’intervention, niveaux, secteurs) viennent du code et d’extraits de données. Vérifiez-les avec un SELECT DISTINCT avant de publier.
-
-
 
 ## Sources
 
