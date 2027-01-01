@@ -16,6 +16,7 @@ from logs import initialisation_logs
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Script qui pilote l'extraction, le chargement et la transformation des données quotidiennes dans l\'entrepôt")
     parser.add_argument('--dossier_temp', required=True, help='Chemin du dossier temporaire pour la sortie des fichiers')
+    parser.add_argument('--jours_demandes', type=int, default=30, help='Nombre de jours (jusqu\'à la veille) repris à chaque exécution pour la référence et le soutien à la recherche (1 à 31, 30 par défaut)')
     return parser.parse_args()
 
 # Configuration du journal
@@ -221,8 +222,53 @@ else:
             # On traite l'erreur
             logger.error("Erreur dans la transformation des données des ordinateurs publics : " + resultat.stderr)
 
-# TODO:
-#   - statistiques de référence
+#####################################################
+# Demandes de référence et de soutien à la recherche #
+#####################################################
+# Principe: ces transactions sont saisies à la main dans le système source, parfois plusieurs jours après
+# la demande réelle, et elles peuvent être corrigées après coup. On ne peut donc pas se limiter à la veille:
+# à chaque exécution, on reprend les N derniers jours (30 par défaut, jusqu'à la veille).
+# Sans risque de doublon: la transformation met à jour une demande déjà connue (clé source + id) au lieu de l'ajouter.
+# L'API n'accepte qu'un mois à la fois: N est limité à 31 jours.
+# Les clavardages ne sont pas traités ici (export manuel).
+
+jours_demandes = max(1, min(args.jours_demandes, 31))
+fin_demandes = (datetime.strptime(journee_actuelle, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
+debut_demandes = (datetime.strptime(fin_demandes, "%Y-%m-%d") - timedelta(days=jours_demandes - 1)).strftime("%Y-%m-%d")
+demandes_chargees = []
+fichiers_demandes = []
+for source, section in (("reference", "reference"), ("soutien-recherche", "soutien-recherche")):
+    if not (config.has_section(section) and config[section].get('url')):
+        logger.info(f"L'accès à l'API {section} n'est pas configuré: cette source de demandes n'est pas traitée")
+        continue
+    fichier_csv = f"{dossier_sortie}{os.path.sep}{source}-{debut_demandes}_{fin_demandes}.csv"
+    fichiers_demandes.append(fichier_csv)
+    script = f"extraction/{source}.py"
+    resultat = subprocess.run(["python", script, "--date_debut", debut_demandes, "--date_fin", fin_demandes, "--fichier_sortie", fichier_csv], capture_output=True, text=True)
+    if (resultat.returncode > 0):
+        # On traite l'erreur mais on ne poursuit pas cette source
+        logger.error(f"Erreur dans l'extraction des demandes ({source}) : " + resultat.stderr)
+        continue
+    script = f"chargement/{source}.py"
+    resultat = subprocess.run(["python", script, "--fichier", fichier_csv], capture_output=True, text=True)
+    if (resultat.returncode > 0):
+        logger.error(f"Erreur dans le chargement des demandes ({source}) : " + resultat.stderr)
+    else:
+        demandes_chargees.append(source)
+
+# Une seule transformation pour les deux sources (si une source a échoué, ses anciennes données temporaires
+# sont simplement remises à jour telles quelles: sans effet)
+if demandes_chargees:
+    script = "transformation/demandes.py"
+    resultat = subprocess.run(["python", script], capture_output=True, text=True)
+    if (resultat.returncode > 0):
+        logger.error("Erreur dans la transformation des données de demandes : " + resultat.stderr)
+    else:
+        logger.info(f"Demandes ({', '.join(demandes_chargees)}) du {debut_demandes} au {fin_demandes} mises à jour")
+        # Ces fichiers ne contiennent pas de données personnelles: on les supprime pour ne pas les accumuler
+        for fichier in fichiers_demandes:
+            if os.path.exists(fichier):
+                os.remove(fichier)
 
 #######################
 # Fichiers d'emprunts #
