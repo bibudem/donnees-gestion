@@ -10,15 +10,15 @@ L'objectif principal de l'entrepôt est de pouvoir croiser des données entre le
 
 La base de données est faite de manière à ce qu'une partie de ces données soient exposées sous la forme d'un modèle sémantique dans PowerBi, afin de les visualiser de différentes façons.
 
-Ce dictionnaire décrit les neuf tables exposées à Power BI et propose les instructions à donner à Copilot. Copilot lit les 200 premiers caractères d’une description et accepte jusqu’à 10 000 caractères d’instructions: tout ce qui suit respecte ces limites.
+Ce dictionnaire décrit les dix tables exposées à Power BI et propose les instructions à donner à Copilot. Copilot lit les 200 premiers caractères d’une description et accepte jusqu’à 10 000 caractères d’instructions: tout ce qui suit respecte ces limites.
 
 ## Mise en place dans Power BI
 
 Pour effectuer les opérations ci-dessous, si vous les avez les droits nécessaires, aller dans l'espace _Données de gestion_ de PowerBi et ouvrir le modèle sémantique _Données de gestion_.
 
 1. Copiez chaque description des tables ci-dessous dans le champ **Description** du volet Propriétés (table, puis chaque colonne). Copilot ne lit que les 200 premiers caractères: toutes les descriptions ci-dessous respectent cette limite.
-2. Dans **Préparer les données pour l’IA** (ruban Accueil, icône Copilot), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 6 400). Il faut avoir activé Q&R sur le modèle sémantique (dans le menu _Fichier_, puis _Paramètres_, section _Questions et réposes_).
-3. Dans le même dialogue, section du **schéma de données IA**, décochez les colonnes techniques: usager, courriel, codebarres, code\_programme, code\_unite, id, et les id de liaison. Masquez-les aussi dans le modèle.
+2. Dans **Préparer les données pour l’IA** (ruban Accueil, icône Copilot), onglet **Ajouter des instructions IA**, collez le texte de la section suivante (limite de 10 000 caractères; il en fait environ 7 200). Il faut avoir activé Q&R sur le modèle sémantique (dans le menu _Fichier_, puis _Paramètres_, section _Questions et réposes_).
+3. Dans le même dialogue, section du **schéma de données IA**, décochez les colonnes techniques: usager, courriel, codebarres, code\_programme, code\_unite, id, cle\_demande, et les id de liaison. Masquez-les aussi dans le modèle.
 4. Testez avec une dizaine de questions réelles, puis ajustez les instructions. Copilot interprète les instructions, il ne les applique pas à la lettre.
 
 ## Instructions pour Copilot
@@ -53,10 +53,14 @@ SENS DES COLONNES « BIBLIOTHEQUE » ET « LIEU »
 
 DEMANDES
 - demandes fusionne trois sources (colonne source): reference, soutien-recherche et clavardage. L'identifiant id n'est unique qu'avec source. Pour compter des demandes, compte les lignes.
-- Les colonnes niveau_service, type_service, statut_demandeur, faculte_demandeur, demande_iag et collaborateurs_internes ne sont remplies que pour soutien-recherche, qui n'existe que depuis mai 2025. duree et sujets ne sont remplies que pour clavardage. Ne conclus pas à une absence de demandes avant mai 2025 pour le soutien à la recherche: les données n'existaient pas.
+- Les colonnes niveau_service, type_service, statut_demandeur, faculte_demandeur, demande_iag et collaborateurs_internes ne sont remplies que pour soutien-recherche, qui n'existe que depuis mai 2025. duree n'est remplie que pour clavardage. Ne conclus pas à une absence de demandes avant mai 2025 pour le soutien à la recherche: les données n'existaient pas.
 - Un clavardage est toujours virtuel. type_intervention = Non précisé veut dire que le champ n'a pas été rempli.
-- sujets peut contenir plusieurs étiquettes séparées par des virgules.
 - Dans demandes, duree est en secondes: convertis en minutes pour l'affichage. Dans sessions_ordinateurs, duree est déjà en minutes.
+
+SUJETS DES CLAVARDAGES
+- demandes_sujets contient une ligne par clavardage et par sujet (un clavardage peut avoir plusieurs sujets). Elle se relie à demandes par cle_demande et ne contient que des clavardages. Un clavardage sans sujet a le sujet Non précisé.
+- Pour compter des clavardages, compte les cle_demande distincts: additionner les lignes de plusieurs sujets compte plusieurs fois le même clavardage. Pour une répartition par sujet, explique que les pourcentages dépassent 100 % au total.
+- Déconnexion: l'usager s'est déconnecté avant la conclusion de l'échange. Pas de question: l'usager n'avait pas de question (mais probablement un commentaire). Usager non-UdeM: l'usager ne provenait pas de la communauté UdeM. Les autres sujets (Référence, Renseignement, Soutien informatique, Prêt, etc.) sont des catégories de contenu: utilise-les tels quels.
 
 ÉVÉNEMENTS
 - nb_participants compte les inscriptions, pas les présences. Pour les participants distincts, utilise inscriptions (usager).
@@ -120,7 +124,18 @@ Demandes de service au public, de trois sources fusionnées: référence, soutie
 | demande\_iag | Texte | Indique si la demande portait sur l’IA générative (ex. Oui, Non). Soutien à la recherche seulement. |
 | collaborateurs\_internes | Texte | Collègues de la bibliothèque impliqués dans la demande (ex. Aucun, DRIN). Soutien à la recherche seulement. |
 | duree | Nombre | Durée du clavardage en secondes. Clavardage seulement; vide pour les autres sources. |
-| sujets | Texte | Sujets (étiquettes) du clavardage, séparés par des virgules (ex. Référence, Soutien informatique). Clavardage seulement. |
+| cle\_demande | Texte | Clé technique (source-id, ex. clavardage-123) qui relie à demandes\_sujets. À masquer. |
+
+## demandes\_sujets
+
+Sujets (étiquettes) des clavardages. Une ligne par clavardage et par sujet: un clavardage peut avoir plusieurs sujets. Se relie à demandes par cle\_demande. Pour compter des clavardages, compter les cle\_demande distincts.
+
+| Colonne | Type | Description |
+| --- | --- | --- |
+| cle\_demande | Texte | Clé technique qui relie à demandes.cle\_demande (source-id). À masquer. |
+| sujet | Texte | Sujet du clavardage (ex. Référence, Soutien informatique, Déconnexion). Non précisé si le clavardage n'a aucun sujet. |
+| journee | Date | Date du clavardage (jour seulement), reprise de demandes. |
+| session | Date | Session du clavardage: 1er janvier, 1er mai ou 1er septembre de l’année. |
 
 ## evenements
 
