@@ -436,8 +436,25 @@ try:
                 demande_iag VARCHAR(255),
                 collaborateurs_internes VARCHAR(255),
                 duree INTEGER,
-                sujets VARCHAR(500),
+                cle_demande VARCHAR(100),
                 CONSTRAINT pkey_{nom_table} PRIMARY KEY (source, id)
+            );
+        """
+        executer_requete(connexion, requete, logger)
+        executer_requete(connexion, f"CREATE UNIQUE INDEX idx_{nom_table}_cle_demande ON {nom_table} (cle_demande)", logger)
+
+        # Les sujets (étiquettes) des clavardages: une ligne par clavardage et par sujet.
+        # cle_demande relie à demandes.cle_demande (source-id)
+        nom_table = "demandes_sujets"
+        executer_requete(connexion, "DROP TABLE IF EXISTS " + nom_table, logger)
+
+        requete = f"""
+            CREATE TABLE {nom_table} (
+                cle_demande VARCHAR(100),
+                sujet VARCHAR(255),
+                journee DATE,
+                session DATE,
+                CONSTRAINT pkey_{nom_table} PRIMARY KEY (cle_demande, sujet)
             );
         """
         executer_requete(connexion, requete, logger)

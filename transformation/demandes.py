@@ -119,15 +119,14 @@ try:
     # les champs qui n'existent pas pour les clavardages restent vides
     requete = """
         INSERT INTO demandes
-        (source, id, journee, type_intervention, modalite, duree, sujets)
+        (source, id, journee, type_intervention, modalite, duree)
         SELECT
             'clavardage',
             chat_id,
             journee,
             'Clavardage',
             'Virtuel',
-            duree,
-            sujets
+            duree
         FROM _tmp_clavardage
         ON CONFLICT (source, id)
         DO UPDATE SET
@@ -135,7 +134,6 @@ try:
             type_intervention = EXCLUDED.type_intervention,
             modalite = EXCLUDED.modalite,
             duree = EXCLUDED.duree,
-            sujets = EXCLUDED.sujets,
             session = NULL;
     """
     executer_requete(connexion, requete, logger)
@@ -150,6 +148,40 @@ try:
                 ELSE MAKE_DATE(EXTRACT(YEAR FROM journee)::INTEGER, 1, 1)
             END
         WHERE session IS NULL;
+    """
+    executer_requete(connexion, requete, logger)
+
+    # La clé qui relie demandes et demandes_sujets (source et id ensemble)
+    requete = "UPDATE demandes SET cle_demande = source || '-' || id WHERE cle_demande IS NULL"
+    executer_requete(connexion, requete, logger)
+
+    # Les sujets des clavardages: une ligne par clavardage et par sujet (les sujets sont séparés par des virgules).
+    # On remplace les sujets des clavardages présents dans la table temporaire.
+    # Les étiquettes techniques du système source ne décrivent pas le contenu: on ne les conserve pas.
+    # Un clavardage sans sujet (ou seulement des étiquettes techniques) reçoit le sujet « Non précisé ».
+    etiquettes_techniques = "('closed_by_merge', 'Product:Web')"
+    requete = """
+        DELETE FROM demandes_sujets
+        WHERE cle_demande IN (SELECT 'clavardage-' || chat_id FROM _tmp_clavardage)
+    """
+    executer_requete(connexion, requete, logger)
+
+    requete = f"""
+        INSERT INTO demandes_sujets (cle_demande, sujet, journee, session)
+        SELECT d.cle_demande, s.sujet, d.journee, d.session
+        FROM demandes d
+        JOIN (
+            SELECT chat_id, trim(t) AS sujet
+            FROM _tmp_clavardage, regexp_split_to_table(COALESCE(sujets, ''), ',') AS t
+            WHERE trim(t) <> '' AND trim(t) NOT IN {etiquettes_techniques}
+            UNION
+            SELECT chat_id, 'Non précisé'
+            FROM _tmp_clavardage c
+            WHERE NOT EXISTS (
+                SELECT 1 FROM regexp_split_to_table(COALESCE(c.sujets, ''), ',') AS t
+                WHERE trim(t) <> '' AND trim(t) NOT IN {etiquettes_techniques}
+            )
+        ) s ON d.source = 'clavardage' AND d.id = s.chat_id
     """
     executer_requete(connexion, requete, logger)
 
